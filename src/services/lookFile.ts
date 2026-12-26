@@ -16,6 +16,7 @@
 import { APP_VERSION } from '../version';
 import { FONT_FAMILIES } from './settingsService';
 import { backgroundStorage, fontStorage, type BackgroundRecord } from './mediaStorage';
+import { dataUrlToBlob } from './dataUrl';
 import { sanitizeLook, type Look, type LookField } from './looks';
 import { loadCustomThemes, saveCustomThemes, type CustomTheme } from './customTheme';
 
@@ -286,11 +287,6 @@ export function parseLookFile(json: string): { file: LookFile; warnings: string[
 const freshId = (prefix: string) =>
   `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
-async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
-  const res = await fetch(dataUrl);
-  return res.blob();
-}
-
 /** Two custom themes are the same theme when every part a theme is made of matches. */
 function sameTheme(a: CustomTheme, b: CustomTheme): boolean {
   return a.base === b.base && a.paper === b.paper && a.ink === b.ink
@@ -337,7 +333,7 @@ export async function installLookFile(file: LookFile): Promise<{ look: Look; war
       warnings.push('This Look came without its wallpaper, so your current one is kept.');
     } else {
       try {
-        const blob = await dataUrlToBlob(asset.dataUrl);
+        const blob = dataUrlToBlob(asset.dataUrl);
         const id = freshId('bg');
         await backgroundStorage.put({
           id,
@@ -367,7 +363,7 @@ export async function installLookFile(file: LookFile): Promise<{ look: Look; war
       warnings.push('This Look came without its font, so your current one is kept.');
     } else {
       try {
-        const blob = await dataUrlToBlob(asset.dataUrl);
+        const blob = dataUrlToBlob(asset.dataUrl);
         const id = freshId('font');
         await fontStorage.put(id, asset.name, blob);
         settings.fontFamily = id;

@@ -1,6 +1,7 @@
 import type { MediaItem } from '../types';
 import { hasEncryption, encryptBlob, decryptBlob, isEncryptedMedia } from './diaryEncryption';
 import { diaryService } from './diaryService';
+import { dataUrlToBlob } from './dataUrl';
 import { isVideoFileStore } from './videoStore';
 import {
   writeVideoRecord, isFileBackedVideo, videoDisplayUrl, deleteVideoRecord,
@@ -583,14 +584,7 @@ export const audioStorage = {
 
     // Legacy dataUrl or unencrypted blob
     if (record.blob instanceof Blob) return record.blob;
-    if (record.dataUrl && record.dataUrl.startsWith('data:')) {
-      const res = await fetch(record.dataUrl);
-      return res.blob();
-    }
-    if (record.dataUrl && record.dataUrl.startsWith('blob:')) {
-      const res = await fetch(record.dataUrl);
-      return res.blob();
-    }
+    if (record.dataUrl && record.dataUrl.startsWith('data:')) return dataUrlToBlob(record.dataUrl);
     return null;
   },
 
@@ -601,20 +595,10 @@ export const audioStorage = {
   },
 
   /** Store audio as Blob (encrypted if diary has encryption). */
-  async put(id: string, dataUrl: string, diaryId?: string): Promise<void> {
+  /** A recording comes as a Blob. A backup carries text, so it comes as a data: URL. */
+  async put(id: string, audio: Blob | string, diaryId?: string): Promise<void> {
     const db = await openDB();
-
-    // Convert dataUrl to Blob
-    let blob: Blob;
-    if (dataUrl.startsWith('data:')) {
-      const res = await fetch(dataUrl);
-      blob = await res.blob();
-    } else if (dataUrl.startsWith('blob:')) {
-      const res = await fetch(dataUrl);
-      blob = await res.blob();
-    } else {
-      throw new Error('Invalid audio data URL');
-    }
+    const blob = typeof audio === 'string' ? dataUrlToBlob(audio) : audio;
 
     let record: { id: string; blob: Blob; dataUrl: string; iv?: string; originalType?: string; diaryId?: string } = {
       id,
@@ -715,8 +699,7 @@ export async function blobFromFontRecord(rec: FontRecord): Promise<Blob | null> 
   if (rec.blob instanceof Blob) return rec.blob;
   if (typeof rec.dataUrl !== 'string' || !rec.dataUrl.startsWith('data:')) return null;
   try {
-    const res = await fetch(rec.dataUrl);
-    return await res.blob();
+    return dataUrlToBlob(rec.dataUrl);
   } catch {
     // One unreadable font must not take down the boot path that loads them all.
     return null;

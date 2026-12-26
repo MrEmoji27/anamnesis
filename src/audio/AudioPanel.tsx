@@ -384,14 +384,6 @@ export function AudioPanel({
     return useChronicleStore.getState().getEntryByDate(selectedDate)?.id;
   };
 
-  const blobToDataUrl = (blob: Blob): Promise<string> =>
-    new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.addEventListener('load', () => resolve(String(reader.result)));
-      reader.addEventListener('error', () => reject(reader.error));
-      reader.readAsDataURL(blob);
-    });
-
   const startRecording = async () => {
     if (!canEdit) { setError("Voice notes can only be added to today's entry."); return; }
     const startId = ++recordingAttemptRef.current;
@@ -446,12 +438,11 @@ export function AudioPanel({
           if (blob.size === 0) {
             setError('Recording captured no audio data — the microphone produced silence. Check OS mic permissions/privacy settings.');
           }
-          const audioUrl = await blobToDataUrl(blob);
           const tid      = targetEntryIdRef.current!;
           const noteIndex = useChronicleStore.getState().getAudioForEntry(tid).length + 1;
           const noteId = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 9);
           
-          // Save the base64 data to IndexedDB.
+          // Save the sound to IndexedDB.
           //
           // v0.8.9 - the owning diary comes with it. audioStorage used to
           // encrypt with the first unlocked encrypted diary's key whatever
@@ -459,7 +450,7 @@ export function AudioPanel({
           // unencrypted diary under a key nothing would ever unwrap.
           const { diaryIdForEntry } = await import('../services/db');
           const ownerId = await diaryIdForEntry(tid);
-          await audioStorage.put(noteId, audioUrl, ownerId ?? undefined);
+          await audioStorage.put(noteId, blob, ownerId ?? undefined);
 
           // Save the metadata to Zustand/localStorage
           addAudioNote({

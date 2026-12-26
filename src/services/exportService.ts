@@ -5,6 +5,7 @@ import { audioStorage } from './mediaStorage';
 import { buildFullBackup } from './backup';
 import { encryptString } from './cryptoService';
 import { downloadBlob, downloadText } from './download';
+import { dataUrlToBlob } from './dataUrl';
 import {
   htmlToMarkdown, htmlToText, renderMediaEmbeds, inlineMediaIdsFromHtml,
 } from '../document/htmlContent';
@@ -33,18 +34,6 @@ function printHtml(html: string): boolean {
   return true;
 }
 
-function dataUrlToBlob(dataUrl: string): Blob {
-  const parts = dataUrl.split(',');
-  const mime = parts[0].match(/:(.*?);/)?.[1] || '';
-  const bstr = atob(parts[1]);
-  let n = bstr.length;
-  const u8arr = new Uint8Array(n);
-  while (n--) {
-    u8arr[n] = bstr.charCodeAt(n);
-  }
-  return new Blob([u8arr], { type: mime });
-}
-
 function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -58,10 +47,8 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 async function portableMedia(media: MediaItem[] | undefined): Promise<MediaItem[]> {
   return Promise.all((media ?? []).map(async item => {
     if (item.dataUrl?.startsWith('data:')) return item;
-    const blob = item.dataUrl?.startsWith('blob:')
-      ? await fetch(item.dataUrl).then(response => response.blob())
-      : item.blob;
-    return blob ? { ...item, dataUrl: await blobToDataUrl(blob) } : item;
+    // The blob: URL was made from `blob`, so the bytes are already here.
+    return item.blob ? { ...item, dataUrl: await blobToDataUrl(item.blob) } : item;
   }));
 }
 
@@ -532,7 +519,8 @@ export const exportService = {
         mediaList.push({ id: item.id, filename, caption: item.caption || 'Attachment' });
 
         try {
-          const blob = await (await fetch(item.dataUrl)).blob();
+          const blob = item.dataUrl.startsWith('data:') ? dataUrlToBlob(item.dataUrl) : item.blob;
+          if (!blob) throw new Error('No bytes to export');
           folder.file(filename, blob);
         } catch (err) {
           console.error(`Failed to export media ${item.id}`, err);

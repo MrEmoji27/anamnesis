@@ -84,11 +84,13 @@ describe('protectHtml (self-decrypting export)', () => {
 
 describe('single-entry media downloads', () => {
   it('replaces temporary blob URLs with portable image bytes', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
-      blob: async () => new Blob(['image bytes'], { type: 'image/png' }),
-    } as Response);
+    // The desktop policy refuses fetch on a blob: URL. The export must not need it.
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
     try {
-      const image = { ...media('m1', 'e1', 'Coast'), dataUrl: 'blob:temporary' };
+      const image = {
+        ...media('m1', 'e1', 'Coast'), dataUrl: 'blob:temporary',
+        blob: new Blob(['image bytes'], { type: 'image/png' }),
+      };
       const page = entry('e1', '2026-06-01', '<media-embed data-id="m1" data-mode="float-right"></media-embed>', { documentFormat: 'html' });
       await exportService.entryAsMarkdown(page, [image]);
       expect(vi.mocked(downloadText).mock.lastCall?.[0]).toContain('![Coast](data:image/png;base64,');

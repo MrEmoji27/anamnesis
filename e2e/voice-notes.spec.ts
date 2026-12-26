@@ -1,4 +1,5 @@
 import { test, expect, type Locator } from '@playwright/test';
+import { useShippedPolicy } from './shippedPolicy';
 
 // Chromium's fake microphone beeps once a second. Nothing here needs words.
 test.use({
@@ -49,3 +50,33 @@ for (const theme of ['parchment', 'midnight']) {
     await expect(page.getByText('Could not save that recording.')).toHaveCount(0);
   });
 }
+
+test('a voice note is saved under the policy the desktop app ships with', async ({ page }) => {
+  await page.route(/huggingface\.co/, route => route.abort());
+  await useShippedPolicy(page);
+  await page.goto('/');
+
+  // The policy has to be on, or this test proves nothing.
+  const blocked = await page.evaluate(() => fetch('data:text/plain,x').then(() => false, () => true));
+  expect(blocked).toBe(true);
+
+  await page.locator('.rich-editor .tt-content').click();
+  await page.keyboard.type('Said out loud.');
+  await page.getByRole('button', { name: 'Start recording' }).click();
+  await page.waitForTimeout(1300);
+  await page.getByRole('button', { name: 'Stop recording' }).click();
+  await expect(page.getByText('Voice note 1', { exact: true })).toBeVisible();
+  await expect(page.getByText('Could not save that recording.')).toHaveCount(0);
+
+  // The sound itself is there, not only its name.
+  const bytes = await page.evaluate(() => new Promise<number>((resolve, reject) => {
+    const open = indexedDB.open('anamnesis-media');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const all = open.result.transaction('audio', 'readonly').objectStore('audio').getAll();
+      all.onerror = () => reject(all.error);
+      all.onsuccess = () => resolve(all.result[0]?.blob?.size ?? 0);
+    };
+  }));
+  expect(bytes).toBeGreaterThan(1000);
+});

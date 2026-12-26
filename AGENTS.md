@@ -232,7 +232,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
 - `autoBackupService.ts`: scheduled backups to a folder. `runAutoBackupIfDue`.
 - `diaryKeyContainer.ts`: a file sealed with the diary's own key.
 - `exportService.ts`: HTML, Markdown, zip exports.
-- `contentImport.ts`: import one HTML or Markdown file. `download.ts`: hand the user a file.
+- `contentImport.ts`: import one HTML or Markdown file. `download.ts`: hand the user a file. `dataUrl.ts`: a data: URL back into bytes.
 - `todoService.ts`: the only door to todos. Tasks, goals, buckets, `TODOS_CHANGED_EVENT`.
 - `dayReminders.ts`: reminders for a day. They are todos with kind `'reminder'`. `remindersOn`, `reminderDates`, `groupReminders`.
 - `reminderService.ts`: the scheduler. `startReminderService`, `planNotifications`, `onReminderToasts`, `snoozeReminder`.
@@ -354,6 +354,7 @@ Modals and panels
 
 - `encryption-claim.spec.ts`: Settings, Security says encrypted only when the diary has a password.
 - `voice-notes.spec.ts`: records from Chromium's fake microphone. The note is saved, and the record button's icon can be seen at rest, under the pointer and while recording.
+- `shippedPolicy.ts`: `useShippedPolicy(page)` serves the page under the desktop app's own CSP. Use it for anything that stores, loads or connects.
 - `smoke.spec.ts`: write, reload, toolbar, settings. `editor.spec.ts`: find and replace, tables.
 - `regression.spec.ts`: one test per past bug. `video-storage.spec.ts`: desktop-only panels stay hidden.
 - `composition-media.spec.ts`, `day-links.spec.ts`, `names.spec.ts`: 0.9.0 features. `blank-days.spec.ts`: an untouched day is not an entry.
@@ -432,6 +433,7 @@ UI
 - A resting pointer must not pick a menu row. Menus select on pointer move, not on hover at open.
 - A background model pre-warm raced user actions under WebView2. There is none. Leave it out.
 - ONNX threads crash WebView2 above the cap in `ttsResources.ts`.
+- Only the built desktop app gets the CSP. The browser and the tests do not, so what it forbids works everywhere but in the installer. 0.9.2 lost voice notes to `fetch('data:...')` that way. Use `dataUrlToBlob`, never `fetch`, on a data: or blob: URL. `dataUrl.test.ts` checks the source for it.
 - The CSP does not cover workers: Tauri sends it with HTML only. A library in a worker can call any host. `npm run test:speech` is the guard.
 - Runtime settings go on the `env` of `@huggingface/transformers`, not the `env` of `kokoro-js`. The second one ignores them.
 - transformers.js does not detect the language. No language means English. `detectLanguage` in `transcription.worker.ts` does it.
