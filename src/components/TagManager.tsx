@@ -150,7 +150,7 @@ export function TagManager({ globalTags, onGlobalTagsChange }: Props) {
           <button
             type="button"
             className="font-size-btn"
-            style={{ width: 'auto', padding: '0 14px', background: 'var(--accent)', color: 'white', border: 'none' }}
+            style={{ width: 'auto', padding: '0 14px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none' }}
             disabled={busy || !mergeTarget.trim() || selected.filter((t) => t !== mergeTarget.trim()).length === 0}
             onClick={() => void commitMerge()}
           >

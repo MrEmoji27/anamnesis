@@ -27,7 +27,7 @@ function localStorageDiag(diaryId: string): WebDiag {
 }
 
 function Row({ label, value, warn, ok }: { label: string; value: React.ReactNode; warn?: boolean; ok?: boolean }) {
-  const color = warn ? 'var(--danger-text, #ef4444)' : ok ? 'var(--accent)' : 'var(--ink)';
+  const color = warn ? 'var(--danger-text, #ef4444)' : ok ? 'var(--accent-ink)' : 'var(--ink)';
   return (
     <div className="storage-health__row">
       <span className="storage-health__label">{label}</span>

@@ -265,7 +265,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
 
 - `settingsService.ts`: `Settings`, `DEFAULTS`, font stacks, `applySurface`, `settingsService` (load, save, apply). Key `anamnesis.settings`.
 - `settingsPlace.ts`: remembers the Settings tab and scroll.
-- `themeService.ts`: `THEMES`, `sortedThemes`, `themeService.apply`. `customTheme.ts`: themes you make.
+- `themeService.ts`: `THEMES`, `sortedThemes`, `themeService.apply`. `customTheme.ts`: themes you make. `accentInk.ts`: `--accent-ink` (words in the accent) and `--on-accent` (words on it).
 - `looks.ts`: a Look is a saved bundle of appearance settings. `LOOK_FIELDS`, `NOT_A_LOOK`, `captureLook`, `looksStorage`.
 - `lookFile.ts`: a Look as a file. `diaryLooks.ts`: a look per diary. `resolveLook`, `globalLook`, `applyResolvedLook`.
 - `backgroundService.ts` (about 1,400 lines): wallpaper rules. Regions:
@@ -431,4 +431,5 @@ UI
 - transformers.js 3 does not detect the language. No language means English. `detectLanguage` in `transcription.worker.ts` does it.
 - `three` is behind a dynamic import. A static import puts it in the first chunk.
 - Sort theme colours by chroma, not saturation.
+- `--accent` is for shapes. For letters use `--accent-ink`, and `--on-accent` on top of it. The accent can be any diary colour.
 - An imported Look must not change behaviour settings. That is what `NOT_A_LOOK` is for.

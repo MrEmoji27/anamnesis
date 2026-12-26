@@ -1380,7 +1380,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                                 </button>
                               )}
                               {isActive && (
-                                <span style={{ fontSize: '12px', color: 'var(--accent)', fontWeight: '600', padding: '0 8px', display: 'flex', alignItems: 'center' }}>
+                                <span style={{ fontSize: '12px', color: 'var(--accent-ink)', fontWeight: '600', padding: '0 8px', display: 'flex', alignItems: 'center' }}>
                                   Active
                                 </span>
                               )}
@@ -2223,7 +2223,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
 
               {/* Text-To-Speech (TTS) Configuration */}
               <div style={{ marginTop: 20, borderTop: '1px solid var(--border)', paddingTop: 16 }}>
-                <p className="settings-section-title" style={{ fontSize: 12, textTransform: 'uppercase', color: 'var(--accent)', fontWeight: 600, letterSpacing: '0.05em', marginBottom: 16 }}>Text-To-Speech (TTS)</p>
+                <p className="settings-section-title" style={{ fontSize: 12, textTransform: 'uppercase', color: 'var(--accent-ink)', fontWeight: 600, letterSpacing: '0.05em', marginBottom: 16 }}>Text-To-Speech (TTS)</p>
                 
                 <div className="settings-row">
                   <div className="settings-row__label">
@@ -2419,8 +2419,8 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                   <div style={{ marginTop: 14, background: 'var(--paper-lift)', padding: 12, borderRadius: 6, border: '1px solid var(--border)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <strong style={{ fontSize: 11, color: 'var(--accent)' }}>Kokoro local model</strong>
-                        <small style={{ fontSize: 10, color: kokoroCached ? '#10b981' : 'var(--ink-faint)' }}>
+                        <strong style={{ fontSize: 11, color: 'var(--accent-ink)' }}>Kokoro local model</strong>
+                        <small style={{ fontSize: 10, color: kokoroCached ? 'var(--accent-ink)' : 'var(--ink-faint)' }}>
                           {kokoroCached ? `Downloaded / cached${kokoroFiles ? ` (${kokoroFiles} files)` : ''}` : 'Not downloaded'}
                         </small>
                       </div>
@@ -2458,8 +2458,8 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                     <div style={{ marginTop: 14, background: 'var(--paper-lift)', padding: 12, borderRadius: 6, border: '1px solid var(--border)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                          <strong style={{ fontSize: 11, color: 'var(--accent)' }}>{label}</strong>
-                          <small style={{ fontSize: 10, color: status.cached ? '#10b981' : 'var(--ink-faint)' }}>
+                          <strong style={{ fontSize: 11, color: 'var(--accent-ink)' }}>{label}</strong>
+                          <small style={{ fontSize: 10, color: status.cached ? 'var(--accent-ink)' : 'var(--ink-faint)' }}>
                             {status.cached ? `Downloaded / cached${status.files ? ` (${status.files} files)` : ''}` : 'Not downloaded'}
                           </small>
                         </div>
@@ -2490,7 +2490,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
               {/* Local transcription */}
               {whisperSupported && settings.transcriptionBackend === 'whisper' && (
                 <div style={{ marginTop: 20, borderTop: '1px solid var(--border)', paddingTop: 16 }}>
-                  <p className="settings-section-title" style={{ fontSize: 12, textTransform: 'uppercase', color: 'var(--accent)', fontWeight: 600, letterSpacing: '0.05em', marginBottom: 16 }}>Transcription model</p>
+                  <p className="settings-section-title" style={{ fontSize: 12, textTransform: 'uppercase', color: 'var(--accent-ink)', fontWeight: 600, letterSpacing: '0.05em', marginBottom: 16 }}>Transcription model</p>
 
                   <div className="settings-row">
                     <div className="settings-row__label">
@@ -2601,7 +2601,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
 
                   {/* Model Storage Manager */}
                   <div style={{ marginTop: 16, background: 'var(--paper-lift)', padding: '12px', borderRadius: '6px', border: '1px solid var(--border)' }}>
-                    <p style={{ fontSize: '11px', fontWeight: 600, color: 'var(--accent)', textTransform: 'uppercase', marginBottom: '8px', letterSpacing: '0.02em', marginTop: 0 }}>Model Storage Manager</p>
+                    <p style={{ fontSize: '11px', fontWeight: 600, color: 'var(--accent-ink)', textTransform: 'uppercase', marginBottom: '8px', letterSpacing: '0.02em', marginTop: 0 }}>Model Storage Manager</p>
                     
                     {downloadError && (
                       <div style={{ color: 'var(--danger-text)', background: 'var(--danger-bg)', padding: '6px 8px', borderRadius: '4px', fontSize: '11px', marginBottom: '10px' }}>
@@ -2636,9 +2636,9 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                           <div key={m.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 0', borderBottom: '1px solid color-mix(in srgb, var(--border) 50%, transparent)' }}>
                             <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
                               <span style={{ fontSize: '12px', fontWeight: isCurrent ? 600 : 500, color: isCurrent ? 'var(--ink)' : 'var(--ink-muted)' }}>
-                                {m.label} {isCurrent && <span style={{ color: 'var(--accent)', fontSize: '10px' }}>(Selected)</span>}
+                                {m.label} {isCurrent && <span style={{ color: 'var(--accent-ink)', fontSize: '10px' }}>(Selected)</span>}
                               </span>
-                              <span style={{ fontSize: '10px', color: isCached ? '#10b981' : 'var(--ink-faint)' }}>
+                              <span style={{ fontSize: '10px', color: isCached ? 'var(--accent-ink)' : 'var(--ink-faint)' }}>
                                 {m.size}, {isCached ? 'downloaded' : 'not downloaded'}. {m.note}
                               </span>
                             </div>
@@ -2838,7 +2838,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                   <button
                     type="button"
                     className="font-size-btn"
-                    style={{ width: 'auto', padding: '0 16px', background: 'var(--accent)', color: 'white', border: 'none' }}
+                    style={{ width: 'auto', padding: '0 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none' }}
                     onClick={() => {
                       const input = document.getElementById('new-global-tag-input') as HTMLInputElement;
                       const val = input?.value.trim();
@@ -3053,7 +3053,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                   A safety snapshot of the current diary is taken automatically before any restore.
                 </p>
                 <div style={{ marginTop: 12, padding: '10px 12px', background: 'var(--paper-lift)', border: '1px solid var(--border)', borderRadius: 8 }}>
-                  <strong style={{ color: 'var(--accent)', fontSize: 12 }}>Encryption in backups:</strong>
+                  <strong style={{ color: 'var(--accent-ink)', fontSize: 12 }}>Encryption in backups:</strong>
                   <ul style={{ margin: '6px 0 0 20px', padding: 0, fontSize: 11, lineHeight: 1.7, color: 'var(--ink-muted)' }}>
                     <li>With passphrase: AES-256-GCM encrypted backup (self-contained, portable)</li>
                     <li>Without passphrase: plaintext JSON (for migration/import compatibility)</li>
@@ -3423,7 +3423,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                   flexDirection: 'column',
                   gap: 4,
                 }}>
-                  <strong style={{ fontSize: 11.5, color: 'var(--accent)' }}>Coming in a future release</strong>
+                  <strong style={{ fontSize: 11.5, color: 'var(--accent-ink)' }}>Coming in a future release</strong>
                   <small className="settings-note" style={{ margin: 0 }}>
                     Planned: provider selection (OpenAI, ElevenLabs, Groq, and similar), secure
                     key storage outside diary storage, per-engine model pickers for TTS and

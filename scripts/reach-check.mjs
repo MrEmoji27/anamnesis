@@ -27,8 +27,8 @@ const VIEWPORTS = [[1400, 900], [1280, 720], [1024, 600]];
 
 const SURFACES = [
   ['Settings',    '.settings-trigger',                     '.settings-modal'],
-  ['Planner',     '[aria-label="Open planner"]',           '.planner-modal, .settings-modal'],
-  ['Expenses',    '[aria-label="Open expense tracker"]',   '.expenses-modal, .settings-modal'],
+  ['Planner',     '[data-open="planner"]',           '.planner-modal, .settings-modal'],
+  ['Expenses',    '[data-open="expenses"]',   '.expenses-modal, .settings-modal'],
   ['Diaries',     '.diary-name-btn',                       '.diary-modal, .settings-modal'],
   ['Video entry', '[title*="Record a video entry"]',       '.video-recorder'],
   ['Reader',      '[aria-label="Read past entries"]',      '.reader'],

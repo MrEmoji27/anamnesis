@@ -1,5 +1,6 @@
 import { Check, Copy, ImagePlus, Key, Lock, LockOpen, Plus, Trash2, Undo2, X, AlertCircle } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useDialogChrome } from '../hooks/useDialogChrome';
 import { diaryService } from '../services/diaryService';
 import { pruneOrphans } from '../services/diaryLooks';
 import { diaryInitials, prepareDiaryIcon } from '../services/diaryIcon';
@@ -51,12 +52,7 @@ export function DiaryManager({ open, onClose, onSwitch, activeDiaryId }: Props) 
 
   // Escape closes, like every other modal (Settings, Planner, Expenses). This
   // one shipped without it, so a keyboard user had no way out.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  const { modalRef, closeRef } = useDialogChrome(open, onClose);
 
   if (!open) return null;
 
@@ -200,13 +196,13 @@ export function DiaryManager({ open, onClose, onSwitch, activeDiaryId }: Props) 
       aria-label="Diary Manager"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="settings-modal">
+      <div ref={modalRef} className="settings-modal">
         <div className="settings-modal__header">
           <div>
             <p className="eyebrow">Anamnesis</p>
             <h2>Diaries</h2>
           </div>
-          <button className="icon-button" type="button" onClick={onClose} aria-label="Close">
+          <button ref={closeRef} className="icon-button" type="button" onClick={onClose} aria-label="Close">
             <X size={16} />
           </button>
         </div>
@@ -274,7 +270,7 @@ export function DiaryManager({ open, onClose, onSwitch, activeDiaryId }: Props) 
                         <span className="diary-row__badge" style={{ borderColor: diary.color || 'var(--accent)' }}>
                           {diary.icon
                             ? <img src={diary.icon} alt="" />
-                            : <span style={{ color: diary.color || 'var(--accent)' }}>{diaryInitials(diary.name)}</span>}
+                            : <span>{diaryInitials(diary.name)}</span>}
                         </span>
                         <span className="diary-row__name">{diary.name}</span>
                         {diary.passwordHash && <Lock size={11} style={{ opacity: 0.45, flexShrink: 0 }} />}
@@ -473,7 +469,7 @@ export function DiaryManager({ open, onClose, onSwitch, activeDiaryId }: Props) 
                       aria-label="Copy recovery key"
                       style={{ flexShrink: 0 }}
                     >
-                      {keyCopied ? <> <Check size={13} style={{ color: 'var(--accent)' }} /> <Copy size={13} /> </> : <Copy size={13} />}
+                      {keyCopied ? <> <Check size={13} style={{ color: 'var(--accent-ink)' }} /> <Copy size={13} /> </> : <Copy size={13} />}
                     </button>
                   </div>
                   <div className="diary-edit-actions" style={{ marginTop: 12 }}>

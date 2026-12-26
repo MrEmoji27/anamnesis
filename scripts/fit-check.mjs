@@ -49,8 +49,8 @@ const SIZES = only
 
 const MODALS = [
   ['Settings', '.settings-trigger'],
-  ['Planner', '[aria-label="Open planner"]'],
-  ['Expenses', '[aria-label="Open expense tracker"]'],
+  ['Planner', '[data-open="planner"]'],
+  ['Expenses', '[data-open="expenses"]'],
   ['Diaries', '.diary-name-btn'],
   // Labs is off by default, so this harness had never once opened the video
   // recorder. It shipped with a camera preview capped against the viewport

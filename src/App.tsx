@@ -994,7 +994,7 @@ export function App() {
           <div className="brand">
             <div
               className="brand-mark"
-              style={{ borderColor: accentColor, color: accentColor }}
+              style={{ borderColor: accentColor }}
               title={activeDiary.name}
             >
               {activeDiary.icon
@@ -1088,7 +1088,6 @@ export function App() {
             className="today-button"
             type="button"
             onClick={() => setPeopleOpen(true)}
-            aria-label="Open people and places"
           >
             <Users size={15} /> People & places
           </button>
@@ -1097,7 +1096,7 @@ export function App() {
             className="today-button"
             type="button"
             onClick={() => setPlannerOpen(true)}
-            aria-label="Open planner"
+            data-open="planner"
           >
             <ListTodo size={15} /> Planner & Goals
           </button>
@@ -1110,7 +1109,7 @@ export function App() {
             className="today-button"
             type="button"
             onClick={() => setExpensesOpen(true)}
-            aria-label="Open expense tracker"
+            data-open="expenses"
           >
             <Wallet size={15} /> Expenses
           </button>
@@ -1152,7 +1151,7 @@ export function App() {
               )}
               <div>
                 <p className="eyebrow">Selected entry · {activeDiary.name}</p>
-                <h2>{formatLongDate(selectedDate)}</h2>
+                <h2 role="heading" aria-level={1}>{formatLongDate(selectedDate)}</h2>
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>

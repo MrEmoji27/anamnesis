@@ -39,6 +39,7 @@ export function ReaderShell({ entries, todayKey, openDate, modeId, includeToday,
   // somewhere you did not leave is disorienting in a way that is hard to blame
   // on the reader at all.
   const openerRef = useRef<Element | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef({ x: 0, y: 0 });
   useEffect(() => {
     openerRef.current = document.activeElement;
@@ -63,7 +64,14 @@ export function ReaderShell({ entries, todayKey, openDate, modeId, includeToday,
   // unsaved edits all survive, and leaving is a fade rather than a re-render.
   useEffect(() => {
     document.documentElement.dataset.reading = 'on';
-    return () => { delete document.documentElement.dataset.reading; };
+    // Out of sight is out of reach too: Tab stays in the reader.
+    const app = document.getElementById('root');
+    if (app) app.inert = true;
+    dialogRef.current?.focus({ preventScroll: true });
+    return () => {
+      delete document.documentElement.dataset.reading;
+      if (app) app.inert = false;
+    };
   }, []);
 
   const step = useCallback((delta: number) => {
@@ -94,7 +102,7 @@ export function ReaderShell({ entries, todayKey, openDate, modeId, includeToday,
   const Mode = mode?.render;
 
   return createPortal(
-    <div className="reader" role="dialog" aria-modal="true" aria-label="Reading">
+    <div ref={dialogRef} tabIndex={-1} className="reader" role="dialog" aria-modal="true" aria-label="Reading">
       <button type="button" className="reader__close" onClick={onClose} aria-label="Close reader">
         <X size={16} />
         <span>Close</span>

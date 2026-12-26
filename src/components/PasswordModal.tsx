@@ -46,7 +46,7 @@ export function PasswordModal({ diaryName, onSubmit, onCancel }: Props) {
           <Lock
             size={24}
             className={shake ? 'lock-screen-shake' : ''}
-            style={{ color: 'var(--accent)', flexShrink: 0 }}
+            style={{ color: 'var(--accent-ink)', flexShrink: 0 }}
           />
         </div>
 
@@ -85,7 +85,7 @@ export function PasswordModal({ diaryName, onSubmit, onCancel }: Props) {
             <button
               type="button"
               className="export-btn"
-              style={{ background: 'var(--accent)', color: 'var(--paper-bright)', border: 'none', fontWeight: 700 }}
+              style={{ background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', fontWeight: 700 }}
               onClick={handleSubmit}
               disabled={loading || !password}
             >

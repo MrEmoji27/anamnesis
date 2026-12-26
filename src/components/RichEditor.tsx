@@ -206,6 +206,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(
         attributes: {
           spellcheck: props.spellCheck ? 'true' : 'false',
           class: 'tt-content',
+          'aria-label': 'Diary entry',
         },
         handlePaste: (view, event) => {
           const cd = event.clipboardData;

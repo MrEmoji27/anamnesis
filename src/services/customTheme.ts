@@ -129,7 +129,7 @@ const relative = ({ r, g, b }: Rgb) => {
   return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
 };
 
-const ratio = (a: Rgb, b: Rgb) => {
+export const contrastRatio = (a: Rgb, b: Rgb) => {
   const [hi, lo] = [relative(a), relative(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
@@ -144,7 +144,7 @@ export function contrastReport(inkValue: string, paperValue: string): ContrastRe
   const paper = parseColor(paperValue) ?? FALLBACK_PAPER;
   const muted = toward(ink, paper, 0.16);
   const faint = toward(ink, paper, 0.38);
-  const r = { ink: ratio(ink, paper), muted: ratio(muted, paper), faint: ratio(faint, paper) };
+  const r = { ink: contrastRatio(ink, paper), muted: contrastRatio(muted, paper), faint: contrastRatio(faint, paper) };
   return {
     ...r,
     inkOk: r.ink >= CONTRAST_BODY,

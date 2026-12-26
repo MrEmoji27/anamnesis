@@ -480,6 +480,8 @@ export function RecordVideoModal({ date, onClose, onSave }: {
     <div className="settings-overlay settings-overlay--bare">
       <div
         ref={windowRef}
+        role="dialog"
+        aria-label="Video entry"
         className={`settings-modal video-recorder${dragging ? ' is-moving' : ''}`}
         style={{
           width: windowWidthFor(frameSize.w, viewport()),
@@ -554,6 +556,10 @@ export function RecordVideoModal({ date, onClose, onSave }: {
                 className="video-recorder__resize"
                 aria-label="Resize camera preview (arrow keys adjust, Shift for larger steps)"
                 role="separator"
+                aria-valuenow={Math.round(frameSize.w)}
+                aria-valuemin={0}
+                aria-valuemax={Math.round(viewport().w)}
+                aria-valuetext={`${Math.round(frameSize.w)} pixels wide`}
                 tabIndex={0}
                 onPointerDown={onResizePointerDown}
                 onPointerMove={onResizePointerMove}

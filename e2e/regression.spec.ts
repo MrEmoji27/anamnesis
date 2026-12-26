@@ -35,7 +35,7 @@ test('B1: rapid date switching never crashes the editor (no console errors)', as
     .locator('button[aria-label]')
     .evaluateAll((els) =>
       els
-        .map((el) => el.getAttribute('aria-label') || '')
+        .map((el) => el.getAttribute('data-date') || '')
         .filter((l) => /^\d{4}-\d{2}-\d{2}$/.test(l)),
     );
   expect(dayKeys.length).toBeGreaterThan(3);
@@ -44,7 +44,7 @@ test('B1: rapid date switching never crashes the editor (no console errors)', as
   // today + typing in between (switch-while-typing was the crash trigger).
   const seq = dayKeys.slice(0, 8);
   for (let i = 0; i < seq.length; i++) {
-    await page.locator(`button[aria-label="${seq[i]}"]`).first().click();
+    await page.locator(`button[data-date="${seq[i]}"]`).first().click();
     if (i % 3 === 0) {
       await page.getByRole('button', { name: /go to today/i }).click();
       await page.locator(EDITOR).click();

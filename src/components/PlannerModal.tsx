@@ -10,6 +10,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { useDialogChrome } from '../hooks/useDialogChrome';
 import { X, CheckSquare, Square, Trash2, Plus, Bell, Clock, Trash, Target, ListTodo } from 'lucide-react';
 import type { Todo, TodoKind, TodoPriority } from '../types';
 import { ensureNotifyPermission } from '../services/reminderService';
@@ -91,12 +92,7 @@ export function PlannerModal({ open, onClose, diaryId }: PlannerModalProps) {
     return onTodosChanged(loadTodos);
   }, [open, loadTodos]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  const { modalRef, closeRef } = useDialogChrome(open, onClose);
 
   // ── Mutations (always reload after — service is the source of truth) ──────
   const mutate = (fn: () => Promise<unknown>) => {
@@ -198,7 +194,7 @@ export function PlannerModal({ open, onClose, diaryId }: PlannerModalProps) {
               style={{
                 background: 'none', border: 'none', padding: 0, cursor: 'pointer',
                 display: 'flex', alignItems: 'center', flexShrink: 0,
-                color: todo.completed ? 'var(--accent)' : 'var(--ink-muted)',
+                color: todo.completed ? 'var(--accent-ink)' : 'var(--ink-muted)',
               }}
             >
               {todo.completed ? <CheckSquare size={16} /> : <Square size={16} />}
@@ -211,7 +207,7 @@ export function PlannerModal({ open, onClose, diaryId }: PlannerModalProps) {
               <div
                 style={{
                   display: 'flex', alignItems: 'center', gap: 4, fontSize: 11,
-                  color: todo.reminderNotified ? 'var(--ink-faint)' : 'var(--accent)',
+                  color: todo.reminderNotified ? 'var(--ink-faint)' : 'var(--accent-ink)',
                   background: 'var(--paper)', padding: '3px 8px', borderRadius: 4,
                   border: '1px solid var(--border)',
                 }}
@@ -235,7 +231,7 @@ export function PlannerModal({ open, onClose, diaryId }: PlannerModalProps) {
                 type="button"
                 className="icon-button subtle"
                 onClick={() => setActiveReminderTodoId(isReminderOpen ? null : todo.id)}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: isReminderOpen ? 'var(--accent)' : 'var(--ink-muted)' }}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: isReminderOpen ? 'var(--accent-ink)' : 'var(--ink-muted)' }}
                 title="Set reminder"
               >
                 <Bell size={13} />
@@ -292,7 +288,7 @@ export function PlannerModal({ open, onClose, diaryId }: PlannerModalProps) {
                 type="button"
                 onClick={() => handleSetCustomReminder(todo)}
                 className="font-size-btn"
-                style={{ width: 'auto', padding: '0 10px', fontSize: 10, height: 22, background: 'var(--accent)', color: 'var(--record-icon, white)' }}
+                style={{ width: 'auto', padding: '0 10px', fontSize: 10, height: 22, background: 'var(--accent)', color: 'var(--on-accent)' }}
               >
                 Set
               </button>
@@ -362,7 +358,7 @@ export function PlannerModal({ open, onClose, diaryId }: PlannerModalProps) {
           style={{ flex: 1, maxWidth: 220 }}
           aria-label={`Progress for ${todo.text}`}
         />
-        <span style={{ fontSize: 11, fontWeight: 600, color: (todo.progress ?? 0) >= 100 ? 'var(--accent)' : 'var(--ink-muted)', minWidth: 34 }}>
+        <span style={{ fontSize: 11, fontWeight: 600, color: (todo.progress ?? 0) >= 100 ? 'var(--accent-ink)' : 'var(--ink-muted)', minWidth: 34 }}>
           {todo.progress ?? 0}%
         </span>
       </div>
@@ -375,7 +371,7 @@ export function PlannerModal({ open, onClose, diaryId }: PlannerModalProps) {
   const completedGoals = goals.filter(g => g.completed);
 
   const emptyState = (msg: string) => (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 160, border: '1px dashed var(--border)', borderRadius: 6, opacity: 0.7 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 160, border: '1px dashed var(--border)', borderRadius: 6 }}>
       {tab === 'task' ? <ListTodo size={24} style={{ color: 'var(--ink-faint)', marginBottom: 8 }} /> : <Target size={24} style={{ color: 'var(--ink-faint)', marginBottom: 8 }} />}
       <p style={{ margin: 0, fontSize: 12, color: 'var(--ink-faint)', fontStyle: 'italic' }}>{msg}</p>
     </div>
@@ -393,6 +389,10 @@ export function PlannerModal({ open, onClose, diaryId }: PlannerModalProps) {
   return (
     <div className="settings-overlay" onClick={onClose}>
       <div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Planner and goals"
         className="settings-modal settings-modal--wide"
         onClick={e => e.stopPropagation()}
         style={{ borderRadius: 12, maxHeight: 'min(780px, calc(100dvh - 40px))', width: 'min(680px, calc(100vw - 32px))' }}
@@ -400,11 +400,11 @@ export function PlannerModal({ open, onClose, diaryId }: PlannerModalProps) {
         <div className="settings-modal__header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <h2>Planner & Goals</h2>
-            <span style={{ fontSize: 11, background: 'var(--accent)', color: 'var(--record-icon, white)', padding: '2px 8px', borderRadius: 12, fontWeight: 600 }}>
+            <span style={{ fontSize: 11, background: 'var(--accent)', color: 'var(--on-accent)', padding: '2px 8px', borderRadius: 12, fontWeight: 600 }}>
               {pendingCount} Pending
             </span>
           </div>
-          <button className="icon-button" type="button" onClick={onClose} aria-label="Close planner">
+          <button ref={closeRef} className="icon-button" type="button" onClick={onClose} aria-label="Close planner">
             <X size={16} />
           </button>
         </div>
@@ -433,7 +433,6 @@ export function PlannerModal({ open, onClose, diaryId }: PlannerModalProps) {
                 borderRadius: '8px 8px 0 0', cursor: 'pointer',
                 background: tab === kind ? 'var(--paper-lift)' : 'transparent',
                 color: tab === kind ? 'var(--ink)' : 'var(--ink-muted)',
-                opacity: tab === kind ? 1 : 0.75,
               }}
             >
               <Icon size={13} />
@@ -459,7 +458,7 @@ export function PlannerModal({ open, onClose, diaryId }: PlannerModalProps) {
               />
               <button
                 type="submit"
-                style={{ padding: '6px 14px', fontSize: 12, fontWeight: 600, background: 'var(--accent)', color: 'var(--record-icon, white)', border: 'none', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
+                style={{ padding: '6px 14px', fontSize: 12, fontWeight: 600, background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
               >
                 <Plus size={14} /> Add
               </button>
@@ -477,6 +476,7 @@ export function PlannerModal({ open, onClose, diaryId }: PlannerModalProps) {
                     <span style={{ fontSize: 11, color: 'var(--ink-faint)' }}>Category:</span>
                     <select
                       className="settings-select"
+                      aria-label="Category"
                       value={newCategory}
                       onChange={(e) => setNewCategory(e.target.value)}
                       style={{ padding: '4px 8px', fontSize: 11, minWidth: 90, height: 26 }}
@@ -491,6 +491,7 @@ export function PlannerModal({ open, onClose, diaryId }: PlannerModalProps) {
                 <span style={{ fontSize: 11, color: 'var(--ink-faint)' }}>{tab === 'task' ? 'Due (optional):' : 'Target date (optional):'}</span>
                 <input
                   type="date"
+                  aria-label={tab === 'task' ? 'Due date' : 'Target date'}
                   value={newDueAt}
                   onChange={(e) => setNewDueAt(e.target.value)}
                   style={{ fontSize: 11, padding: '3px 6px', border: '1px solid var(--border-strong)', background: 'var(--paper)', color: 'var(--ink)', borderRadius: 4, height: 26 }}

@@ -247,7 +247,7 @@ const handleSubmit = async () => {
                   <button
                     type="button"
                     className="export-btn"
-                    style={{ background: 'var(--accent)', color: 'var(--paper-bright)', border: 'none', fontWeight: 700 }}
+                    style={{ background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', fontWeight: 700 }}
                     onClick={handleSubmit}
                     disabled={loading || !password}
                   >
@@ -329,7 +329,7 @@ const handleSubmit = async () => {
                   <button
                     type="button"
                     className="export-btn"
-                    style={{ background: 'var(--accent)', color: 'var(--paper-bright)', border: 'none', fontWeight: 700 }}
+                    style={{ background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', fontWeight: 700 }}
                     onClick={handleVerifyKey}
                     disabled={loading || cooldown || !keyInput.trim()}
                   >
@@ -373,7 +373,7 @@ const handleSubmit = async () => {
                   <button
                     type="button"
                     className="export-btn"
-                    style={{ background: 'var(--accent)', color: 'var(--paper-bright)', border: 'none', fontWeight: 700 }}
+                    style={{ background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', fontWeight: 700 }}
                     onClick={handleVerifySecQ}
                     disabled={loading || cooldown}
                   >
@@ -421,7 +421,7 @@ const handleSubmit = async () => {
                   <button
                     type="button"
                     className="export-btn"
-                    style={{ background: 'var(--accent)', color: 'var(--paper-bright)', border: 'none', fontWeight: 700 }}
+                    style={{ background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', fontWeight: 700 }}
                     onClick={handleResetPassword}
                     disabled={loading || !newPw}
                   >
@@ -469,7 +469,7 @@ const handleSubmit = async () => {
                     aria-label="Copy recovery key"
                   >
                     {newKeyCopied
-                      ? <Check size={13} style={{ color: 'var(--accent)' }} />
+                      ? <Check size={13} style={{ color: 'var(--accent-ink)' }} />
                       : <Copy size={13} />}
                   </button>
                 </div>
@@ -477,7 +477,7 @@ const handleSubmit = async () => {
                   <button
                     type="button"
                     className="export-btn"
-                    style={{ background: 'var(--accent)', color: 'var(--paper-bright)', border: 'none', fontWeight: 700 }}
+                    style={{ background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', fontWeight: 700 }}
                     onClick={handleContinueAfterNewKey}
                     disabled={loading}
                   >

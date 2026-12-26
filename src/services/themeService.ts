@@ -1,3 +1,4 @@
+import { applyAccentInk } from './accentInk';
 import { applyCustomTokens, findCustomTheme, isCustomThemeId } from './customTheme';
 const THEME_KEY = 'anamnesis.theme';
 
@@ -377,5 +378,6 @@ export const themeService = {
       // diary's colour behind.
       root.style.removeProperty('--accent');
     }
+    applyAccentInk(root);
   },
 };

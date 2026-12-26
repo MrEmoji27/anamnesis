@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react';
 import { memo, useEffect, useRef, useState } from 'react';
-import { getMonthDays, weekdayLabels, type WeekStart } from '../utils/date';
+import { formatLongDate, getMonthDays, weekdayLabels, type WeekStart } from '../utils/date';
 
 type CalendarMonthProps = {
   monthCursor: Date;
@@ -30,6 +30,10 @@ export function weightOf(words: number | undefined): 1 | 2 | 3 {
   if (!words || words < 120) return 1;
   return words < 400 ? 2 : 3;
 }
+
+/** What a screen reader says for a day. It used to spell out 2026-12-05. */
+const dayLabel = (key: string, written: boolean) =>
+  `${formatLongDate(key)}${written ? ', written' : ''}`;
 
 export const CalendarMonth = memo(function CalendarMonth({
   monthCursor,
@@ -115,12 +119,12 @@ export const CalendarMonth = memo(function CalendarMonth({
       <div
         className="calendar-grid"
         ref={gridRef}
-        role="grid"
+        role="group"
         aria-label="Calendar"
         key={`${monthCursor.getFullYear()}-${monthCursor.getMonth()}-${weekStart}`}
       >
         {weekdayLabels(weekStart).map((d, i) => (
-          <span className="weekday" key={`${d}-${i}`}>{d}</span>
+          <span className="weekday" aria-hidden="true" key={`${d}-${i}`}>{d}</span>
         ))}
 
         {days.map((day) => (
@@ -135,7 +139,8 @@ export const CalendarMonth = memo(function CalendarMonth({
             data-has-audio={audioNoteDates.has(day.key)}
             data-has-reminder={reminderDates?.has(day.key) || undefined}
             data-weight={entryDates.has(day.key) ? weightOf(weights?.get(day.key)) : undefined}
-            aria-label={day.key}
+            data-date={day.key}
+            aria-label={dayLabel(day.key, entryDates.has(day.key))}
             title={reminderDates?.has(day.key) ? 'Has a reminder' : undefined}
             aria-pressed={day.key === selectedDate}
             tabIndex={day.key === activeKey ? 0 : -1}

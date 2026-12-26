@@ -135,7 +135,7 @@ export function ActivityHeatmap({ entries, onSelectDate }: ActivityHeatmapProps)
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>Writing Activity, Last 52 Weeks</p>
 
-      <div style={{ overflowX: 'auto', paddingBottom: 4 }}>
+      <div role="region" aria-label="Writing activity by day" tabIndex={0} style={{ overflowX: 'auto', paddingBottom: 4 }}>
         {/* Month labels */}
         <div style={{ position: 'relative', height: 16, width: gridW, marginBottom: 4, marginLeft: 28 }}>
           {monthMarkers.map(({ col, label }) => (

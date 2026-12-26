@@ -871,7 +871,7 @@ export function AudioPanel({
       <div className="audio-pane__header">
         <div>
           <p className="eyebrow">Voice notes</p>
-          <h3>
+          <h3 role="heading" aria-level={2}>
             {isRecording
               ? <span className="recording-timer">{formatTimer(timerSecs)}</span>
               : `${notes.length} ${notes.length === 1 ? 'recording' : 'recordings'}`}
@@ -1059,7 +1059,7 @@ export function AudioPanel({
                               }}
                             >
                               <span style={{
-                                color: 'var(--accent)',
+                                color: 'var(--accent-ink)',
                                 fontWeight: 500,
                                 fontFamily: 'monospace',
                                 whiteSpace: 'nowrap'

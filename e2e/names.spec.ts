@@ -14,7 +14,7 @@ test('create @Mom, rename to Mum everywhere, and find it after a reload', async 
   await page.keyboard.type('about the garden.');
   await page.waitForTimeout(800); // entry save is debounced
 
-  await page.getByRole('button', { name: 'Open people and places' }).click();
+  await page.getByRole('button', { name: 'People & places' }).click();
   const manager = page.getByRole('dialog', { name: 'People & places' });
   await expect(manager).toContainText('1 day');
   await manager.getByRole('button', { name: 'Rename Mom' }).click();

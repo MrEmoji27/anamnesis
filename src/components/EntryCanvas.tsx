@@ -92,7 +92,7 @@ export function EntryCanvas({
       }}
     >
       {isDragOver && canEdit && (
-        <div style={{ position: 'absolute', inset: 0, zIndex: 50, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, background: 'color-mix(in srgb, var(--accent) 7%, var(--paper-bright) 85%)', border: '2px dashed var(--accent)', borderRadius: 10, pointerEvents: 'none', color: 'var(--accent)' }}>
+        <div style={{ position: 'absolute', inset: 0, zIndex: 50, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, background: 'color-mix(in srgb, var(--accent) 7%, var(--paper-bright) 85%)', border: '2px dashed var(--accent)', borderRadius: 10, pointerEvents: 'none', color: 'var(--accent-ink)' }}>
           <ImagePlus size={32} />
           <span style={{ fontWeight: 600, fontSize: 14 }}>Drop into writing to place media, or here to attach</span>
         </div>
