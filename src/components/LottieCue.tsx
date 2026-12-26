@@ -14,7 +14,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import type { LottieRefCurrentProps } from 'lottie-react';
+import type { LottieHandle } from 'lottie-react';
 
 // ─── Feature flag ────────────────────────────────────────────────────────────
 // Dormant by default: the cues are wired throughout the app but ship disabled.
@@ -23,7 +23,7 @@ import type { LottieRefCurrentProps } from 'lottie-react';
 // Flip to true (and drop real LottieFiles JSON into src/assets/lottie) to enable.
 export const LOTTIE_ENABLED = false;
 
-const Lottie = LOTTIE_ENABLED ? lazy(() => import('lottie-react')) : null;
+const Lottie = LOTTIE_ENABLED ? lazy(() => import('lottie-react').then(m => ({ default: m.Lottie }))) : null;
 
 // Eagerly-keyed, lazily-loaded local animation JSON (each its own chunk).
 const loaders = import.meta.glob('../assets/lottie/*.json', { import: 'default' }) as
@@ -67,7 +67,7 @@ export function LottieCue({
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const reduced = usePrefersReducedMotion();
   // eslint-disable-next-line react-hooks/rules-of-hooks
-  const ref = useRef<LottieRefCurrentProps | null>(null);
+  const ref = useRef<LottieHandle>(null);
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const [data, setData] = useState<object | null>(null);
 
@@ -82,21 +82,16 @@ export function LottieCue({
   // One-shot replay when `trigger` changes (ignored under reduced motion).
   useEffect(() => {
     if (trigger === undefined || reduced || !ref.current) return;
-    if (segment) ref.current.playSegments(segment, true);
-    else { ref.current.goToAndStop(0, true); ref.current.play(); }
+    if (segment) ref.current.playSegments(segment);
+    else { ref.current.stop(); ref.current.play(); }
   }, [trigger, segment, reduced]);
 
-  const onLoaded = () => {
+  // Under reduced motion, hold a representative frame. Nothing autoplays then,
+  // and a one-shot that hasn't been triggered yet rests on its first frame.
+  const onReady = () => {
     const inst = ref.current;
-    if (!inst) return;
-    if (reduced) {
-      // Hold a representative frame, no motion.
-      const total = inst.getDuration?.(true) ?? 0;
-      inst.goToAndStop(staticFrame ?? Math.max(0, total - 1), true);
-    } else if (trigger !== undefined && !loop) {
-      // One-shot that hasn't been triggered yet: rest on the first frame.
-      inst.goToAndStop(0, true);
-    }
+    if (!inst || !reduced) return;
+    inst.seek(staticFrame ?? { percent: 100 });
   };
 
   const box = { width: size, height: size, flexShrink: 0 } as React.CSSProperties;
@@ -108,10 +103,10 @@ export function LottieCue({
       <Suspense fallback={<div style={box} aria-hidden />}>
         <LottiePlayer
           lottieRef={ref}
-          animationData={data}
+          src={data}
           loop={loop && !reduced}
           autoplay={!reduced && (trigger === undefined)}
-          onDOMLoaded={onLoaded}
+          subscriptions={{ ready: onReady }}
           style={{ width: '100%', height: '100%' }}
           rendererSettings={{ preserveAspectRatio: 'xMidYMid meet' }}
         />
