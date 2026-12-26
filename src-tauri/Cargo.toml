@@ -27,4 +27,4 @@ tauri-plugin-opener = "2"
 # crate is not pulled in on platforms that cannot use it: an unconditional
 # dependency here would break the Linux and macOS builds.
 [target.'cfg(windows)'.dependencies]
-winreg = "0.52"
+winreg = "0.56"
