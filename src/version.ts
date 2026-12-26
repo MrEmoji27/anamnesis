@@ -1,6 +1,6 @@
 // Single source of truth for the app version used in backups/exports.
 // scripts/build.cjs rewrites this line during versioned builds.
-export const APP_VERSION = '0.9.1';
+export const APP_VERSION = '0.9.2';
 
 export type PlatformTag = 'windows' | 'linux' | 'macos' | '';
 

@@ -2,16 +2,20 @@
 // so the app stays responsive while speech is being generated. Text is
 // synthesized sentence-chunk by sentence-chunk and streamed back so playback
 // can start long before the whole entry has finished generating.
-import { KokoroTTS, env } from 'kokoro-js';
+import { env } from '@huggingface/transformers';
+import { KokoroTTS } from 'kokoro-js';
 import { resolveLocalInferenceThreads, type TtsResourceConfig } from './ttsResources';
 
 const KOKORO_MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 
 // Configure the ONNX runtime before any session is created. The WASM backend
 // is served from the app bundle (/ort/) so no CDN round-trip is needed.
-const backends = ((env as any).backends ??= {}) as any;
-const onnx = (backends.onnx ??= {}) as any;
-const wasmConfig = (onnx.wasm ??= {}) as any;
+//
+// This is the transformers.js `env`, on purpose. kokoro-js exports an `env` too,
+// but that one has no `backends`. Settings written there went nowhere, and the
+// runtime was quietly fetched from a CDN instead. The security policy does not
+// catch that: Tauri sends it with the page, and a worker is not the page.
+const wasmConfig = env.backends.onnx.wasm as any;
 wasmConfig.wasmPaths = new URL('/ort/', self.location.origin).href;
 // Multi-threaded WASM needs SharedArrayBuffer, which requires cross-origin
 // isolation (the packaged Tauri app sends COOP/COEP headers). Fall back to a

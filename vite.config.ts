@@ -1,12 +1,37 @@
 import { defineConfig } from "vitest/config";
 import type { Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import { createReadStream, readFileSync } from "node:fs";
 import path from "node:path";
 
-// @huggingface/transformers statically references its ONNX WASM binary via
-// new URL(), so Rollup emits a hashed copy into dist/assets/. We ship the same
-// binary from public/ort/ (where the runtime actually loads it from), so drop
-// the duplicate to avoid doubling the installer size.
+// Whisper, Kokoro and Kitten all run on one copy of the ONNX runtime, served
+// from /ort/. It comes straight from node_modules, so the binary can never be a
+// different version from the JavaScript that loads it.
+const ORT_DIR = path.resolve(process.cwd(), "node_modules/onnxruntime-web/dist");
+const ORT_FILES = ["ort-wasm-simd-threaded.jsep.mjs", "ort-wasm-simd-threaded.jsep.wasm"];
+
+function ortRuntime(): Plugin {
+  return {
+    name: "ort-runtime",
+    configureServer(server) {
+      server.middlewares.use("/ort/", (req, res, next) => {
+        const file = ORT_FILES.find(name => req.url?.split("?")[0] === `/${name}`);
+        if (!file) return next();
+        res.setHeader("Content-Type", file.endsWith(".wasm") ? "application/wasm" : "text/javascript");
+        createReadStream(path.join(ORT_DIR, file)).pipe(res);
+      });
+    },
+    generateBundle() {
+      for (const file of ORT_FILES) {
+        this.emitFile({ type: "asset", fileName: `ort/${file}`, source: readFileSync(path.join(ORT_DIR, file)) });
+      }
+    },
+  };
+}
+
+// The speech libraries also reference that WASM binary via new URL(), so Rollup
+// emits a hashed copy into dist/assets/. Nothing loads it. Drop it, or the
+// installer carries the runtime twice.
 function dropDuplicateOrtWasm(): Plugin {
   return {
     name: "drop-duplicate-ort-wasm",
@@ -41,7 +66,7 @@ function crossOriginIsolation(): Plugin {
 
 export default defineConfig({
   base: "./",
-  plugins: [react(), dropDuplicateOrtWasm(), crossOriginIsolation()],
+  plugins: [react(), dropDuplicateOrtWasm(), crossOriginIsolation(), ortRuntime()],
   // Worker bundles go through their own Rollup pass, which needs the same
   // cleanup (the duplicate WASM reference lives inside the Kokoro worker).
   worker: {
@@ -53,13 +78,6 @@ export default defineConfig({
     // Keep their browser exports in the Worker bundle instead of letting
     // esbuild prebundle the Node entry and .node files.
     exclude: ["kitten-tts-js", "pocket-tts-js"],
-  },
-  resolve: {
-    alias: {
-      // Share the exact ORT instance used by Kitten's browser package so its
-      // WASM path can be configured before model initialisation.
-      "kitten-ort": path.resolve(process.cwd(), "node_modules/kitten-tts-js/node_modules/onnxruntime-web"),
-    },
   },
   build: {
     rollupOptions: {

@@ -50,6 +50,20 @@ export function groupedChangelog(): ChangelogSeries[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.2',
+    changed: [
+      'Anamnesis is open source now',
+      'The app takes less space on disk',
+      'Voice notes are written down by a newer engine, which still works out the language by itself',
+    ],
+    fixed: [
+      'Opening Anamnesis while it is already running brings back the window you have, instead of starting a second copy with its own tray icon. Two copies could overwrite each other’s entries',
+      'The tray icon now brings back a minimized window too',
+      'Kokoro uses the speech engine that ships with the app. It was downloading that part from another company’s server',
+      'If a transcription model fails to download, trying again now works without a restart',
+    ],
+  },
+  {
     version: '0.9.1',
     added: [
       'Type @ and a name, like Mom or Lisbon, to mention a person, a place or a topic. A new name is added the first time you use it',
@@ -63,7 +77,6 @@ export const CHANGELOG: ChangelogEntry[] = [
       'A day with a reminder waiting has a folded corner in the calendar',
     ],
     changed: [
-      'Anamnesis is open source now',
       'A new image goes beside the line you are writing. On an empty line, or when you add several at once, each one stands on its own line instead',
       'A new image no longer shows its file name as a caption. Add one yourself when you want it',
       'The controls on an image stay in one row, so they no longer cover a small picture',
@@ -72,8 +85,6 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Several images placed on the same side now sit one under the other, not side by side in a staircase',
       'A long entry, or a tall image, no longer runs on underneath the media strip. The page scrolls and the strip follows the writing',
       'In the @ menu, a pointer left resting where the menu opens no longer changes which row Enter picks',
-      'Opening Anamnesis while it is already running brings back the window you have, instead of starting a second copy with its own tray icon. Two copies could overwrite each other’s entries',
-      'The tray icon now brings back a minimized window too',
     ],
   },
   {

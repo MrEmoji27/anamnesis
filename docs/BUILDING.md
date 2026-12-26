@@ -25,6 +25,7 @@ Then `npm install`.
 | `npm test` | Unit tests |
 | `npm run test:e2e` | A real browser clicks through it. Run `npx playwright install chromium` once |
 | `cd src-tauri && cargo test --lib` | The Rust side |
+| `npm run test:speech` | It really talks and really listens, and only calls Hugging Face. Build and `npm run preview -- --port 4173` first |
 
 ## Build
 

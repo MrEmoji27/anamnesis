@@ -4,7 +4,7 @@ const { fromPretrained } = vi.hoisted(() => ({
   fromPretrained: vi.fn(),
 }));
 
-vi.mock('kitten-ort', () => ({
+vi.mock('onnxruntime-web', () => ({
   env: { wasm: {} },
 }));
 

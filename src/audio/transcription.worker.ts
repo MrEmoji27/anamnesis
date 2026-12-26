@@ -1,5 +1,6 @@
-import { pipeline, env } from '@xenova/transformers';
+import { pipeline, env, Tensor } from '@huggingface/transformers';
 import { resolveLocalInferenceThreads, type TtsResourceConfig } from '../services/ttsResources';
+import { pickLanguage, whisperOptions } from './whisperLanguage';
 
 // Disable checking for local files on disk; load models directly from HuggingFace CDN/cache.
 env.allowLocalModels = false;
@@ -10,7 +11,7 @@ if (!onnxBackend?.wasm) {
 }
 
 function configureRuntime(config: Partial<TtsResourceConfig> = {}): void {
-  onnxBackend.wasm.wasmPaths = new URL('/ort/xenova/', self.location.origin).href;
+  onnxBackend.wasm.wasmPaths = new URL('/ort/', self.location.origin).href;
   onnxBackend.wasm.numThreads = resolveLocalInferenceThreads({
     profile: config.profile ?? 'balanced',
     unlocked: config.unlocked ?? false,
@@ -43,12 +44,31 @@ function resolveModelForLanguage(modelName: string, language: string | null): st
 function getTranscriber(modelName: string, onProgress: (data: ProgressData) => void) {
   let promise = transcriberPromises.get(modelName);
   if (!promise) {
-    promise = pipeline('automatic-speech-recognition', modelName, {
-      progress_callback: onProgress,
+    const loading: Promise<any> = pipeline('automatic-speech-recognition', modelName, {
+      dtype: 'q8',
+      device: 'wasm',
+      progress_callback: onProgress as any,
     });
-    transcriberPromises.set(modelName, promise);
+    // A failed download must not be remembered, or every retry fails with it.
+    loading.catch(() => transcriberPromises.delete(modelName));
+    transcriberPromises.set(modelName, loading);
+    promise = loading;
   }
   return promise;
+}
+
+const SAMPLE_RATE = 16_000;
+
+/** One decoder step over the first thirty seconds. See whisperLanguage.ts. */
+async function detectLanguage(pipe: any, audio: Float32Array): Promise<string | null> {
+  const { lang_to_id: langToId, decoder_start_token_id: start } = pipe.model.generation_config;
+  if (!langToId) return null;
+  const { input_features } = await pipe.processor(audio.subarray(0, 30 * SAMPLE_RATE));
+  const { logits } = await pipe.model({
+    input_features,
+    decoder_input_ids: new Tensor('int64', BigInt64Array.from([BigInt(start)]), [1, 1]),
+  });
+  return pickLanguage(logits.data, langToId);
 }
 
 self.addEventListener('message', async (event: MessageEvent) => {
@@ -124,11 +144,12 @@ self.addEventListener('message', async (event: MessageEvent) => {
     self.postMessage({ status: 'analyzing', noteId, requestId });
 
     // Whisper expectations: raw 16kHz mono audio float32 buffer
+    const multilingual = !activeModel.toLowerCase().endsWith('.en');
+    const spoken = language || (multilingual ? await detectLanguage(pipe, audio) : null);
     const result = await pipe(audio, {
       chunk_length_s: 30,
       stride_length_s: 5,
-      language: language || null,
-      task: activeTask,
+      ...whisperOptions(multilingual, spoken, activeTask),
       return_timestamps: true,
       temperature: 0.0,
       do_sample: false,

@@ -48,8 +48,8 @@ async function loadKitten(config: Partial<TtsResourceConfig> = {}): Promise<any>
   if (!kittenOrtConfigured) {
     pinHardwareConcurrencyForKitten();
     stage('kitten: importing ort');
-    const ort = await import('kitten-ort');
-    ort.env.wasm.wasmPaths = new URL('/ort/kitten/', self.location.origin).href;
+    const ort = await import('onnxruntime-web');
+    ort.env.wasm.wasmPaths = new URL('/ort/', self.location.origin).href;
     ort.env.wasm.simd = true;
     ort.env.wasm.numThreads = maxThreads(config);
     kittenOrtConfigured = true;

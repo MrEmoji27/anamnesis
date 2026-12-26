@@ -35,8 +35,8 @@ trapped in here.
 Do not trust adjectives. Here is what the code does.
 
 - The app goes online to download speech models from Hugging Face, once, when
-  you ask for them. The content security policy in
-  [`tauri.conf.json`](src-tauri/tauri.conf.json) allows no other host.
+  you ask for them. No other host. `npm run test:speech` makes it talk and
+  listen for real, and fails if anything calls anywhere else.
 - Transcription uses Whisper, on your machine, unless you switch it to the
   system engine. The system engine and the system voices are not mine. They
   belong to your OS or its browser engine, and those may send sound or text to
@@ -56,7 +56,7 @@ code. You can. It is right here.
 
 ## State of things
 
-Version 0.9.1. It is alpha software. Keep backups. The app makes them on a
+Version 0.9.2. It is alpha software. Keep backups. The app makes them on a
 schedule if you turn that on.
 
 | System | State |

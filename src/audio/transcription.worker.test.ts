@@ -5,7 +5,7 @@ const { pipeline } = vi.hoisted(() => ({
   pipeline: vi.fn(),
 }));
 
-vi.mock('@xenova/transformers', () => ({
+vi.mock('@huggingface/transformers', () => ({
   env: { allowLocalModels: true, backends: { onnx: { wasm: {} } } },
   pipeline,
 }));

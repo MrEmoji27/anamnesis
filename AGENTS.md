@@ -64,6 +64,7 @@ Shell is PowerShell. Run from the repo root.
 | Rust tests | `cd src-tauri; cargo test --lib` |
 | Fit check | `npm run test:fit -- --url http://127.0.0.1:5173` |
 | Reach check | `npm run build; npm run test:reach` |
+| Speech check | `npm run build; npm run preview -- --port 4173`, then `npm run test:speech` |
 | Theme contrast | `npm run test:themes -- --url http://127.0.0.1:5173` (about seven minutes) |
 | Reader perf | `npm run test:reader-perf -- --url http://127.0.0.1:5173` |
 | Release installer | `npm run desktop:build` |
@@ -107,7 +108,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
 - `index.html`: Vite entry page.
 - `Dockerfile.linux-build`, `.dockerignore`: the Linux build container.
 - `README.md`: what it is, for people. `docs/BUILDING.md`: build, release, where data lives. `THIRD_PARTY_NOTICES.md`: licenses of what ships.
-- `public/ort/`: ONNX runtime WASM files the workers load at run time. `public/favicon.svg`.
+- `/ort/`: the one ONNX runtime Whisper, Kokoro and Kitten share. Not in git: `ortRuntime` in `vite.config.ts` serves it from `node_modules/onnxruntime-web`. `overrides` in `package.json` keeps it to one version.
 
 ### scripts/
 
@@ -115,6 +116,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
 - `linux-bundle.sh`: runs inside the Docker image, copies bundles out with clear names.
 - `fit-check.mjs`: every surface at many viewports, finds overflow. Seeds state on purpose.
 - `reach-check.mjs`: finds controls you cannot scroll to. Default URL is the preview server on 4173, so `dist/`. Takes `--url` too.
+- `speech-check.mjs`: Kokoro and Kitten speak, Whisper listens, for real. Fails on any host but Hugging Face. Runs on `dist/`.
 - `theme-audit.mjs`: contrast for every theme and look.
 - `reader-perf.mjs`: scroll cost of the reader over a blurred wallpaper.
 - `perf-baseline.mjs`: load and search timings for a diary of N entries.
@@ -419,6 +421,9 @@ UI
 - A resting pointer must not pick a menu row. Menus select on pointer move, not on hover at open.
 - A background model pre-warm raced user actions under WebView2. There is none. Leave it out.
 - ONNX threads crash WebView2 above the cap in `ttsResources.ts`.
+- The CSP does not cover workers: Tauri sends it with HTML only. A library in a worker can call any host. `npm run test:speech` is the guard.
+- Runtime settings go on the `env` of `@huggingface/transformers`, not the `env` of `kokoro-js`. The second one ignores them.
+- transformers.js 3 does not detect the language. No language means English. `detectLanguage` in `transcription.worker.ts` does it.
 - `three` is behind a dynamic import. A static import puts it in the first chunk.
 - Sort theme colours by chroma, not saturation.
 - An imported Look must not change behaviour settings. That is what `NOT_A_LOOK` is for.
