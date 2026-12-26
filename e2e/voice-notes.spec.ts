@@ -80,3 +80,32 @@ test('a voice note is saved under the policy the desktop app ships with', async 
   }));
   expect(bytes).toBeGreaterThan(1000);
 });
+
+test('deleting a note while it plays stops the sound', async ({ page }) => {
+  await page.route(/huggingface\.co/, route => route.abort());
+  // The player is not in the page, so catch it when it starts.
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      (window as unknown as { player: HTMLMediaElement }).player = this;
+      return play.call(this);
+    };
+  });
+  const paused = () => page.evaluate(() => (window as unknown as { player: HTMLMediaElement }).player.paused);
+  await page.goto('/');
+  await page.locator('.rich-editor .tt-content').click();
+  await page.keyboard.type('Said out loud.');
+  await page.getByRole('button', { name: 'Start recording' }).click();
+  await page.waitForTimeout(5000);
+  await page.getByRole('button', { name: 'Stop recording' }).click();
+  await expect(page.getByText('Voice note 1', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+  expect(await paused()).toBe(false);
+  await page.getByRole('button', { name: 'Delete recording' }).click();
+  await expect(page.getByText('Voice note 1', { exact: true })).toHaveCount(0);
+  // Five seconds of sound, so a player nobody stopped is still going here.
+  await page.waitForTimeout(300);
+  expect(await paused()).toBe(true);
+});

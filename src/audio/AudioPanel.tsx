@@ -319,6 +319,24 @@ export function AudioPanel({
     };
   }, [stopPlaybackAnalyser]);
 
+  /*
+   * The player holds the sound itself, so it plays on after its note is gone.
+   * This watches the notes and not the delete button: a restore or a change of
+   * diary takes notes away too, and a note can go while its sound still loads.
+   */
+  const playingNoteGone = isPlaying && !audioNotes.some(n => n.id === activeNoteId);
+  useEffect(() => {
+    if (!playingNoteGone) return;
+    audioRef.current?.pause();
+    setIsPlaying(false);
+    setActiveNoteId(null);
+    stopPlaybackAnalyser();
+    if (activeObjectUrlRef.current) {
+      URL.revokeObjectURL(activeObjectUrlRef.current);
+      activeObjectUrlRef.current = null;
+    }
+  }, [playingNoteGone, stopPlaybackAnalyser]);
+
   useEffect(() => {
     return () => {
       cancelAnimationFrame(animFrameRef.current);

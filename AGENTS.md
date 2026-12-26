@@ -353,7 +353,7 @@ Modals and panels
 ### e2e/ (Playwright, browser build)
 
 - `encryption-claim.spec.ts`: Settings, Security says encrypted only when the diary has a password.
-- `voice-notes.spec.ts`: records from Chromium's fake microphone. The note is saved, and the record button's icon can be seen at rest, under the pointer and while recording.
+- `voice-notes.spec.ts`: records from Chromium's fake microphone. The note is saved, and the record button's icon can be seen at rest, under the pointer and while recording. Deleting a playing note stops the sound.
 - `shippedPolicy.ts`: `useShippedPolicy(page)` serves the page under the desktop app's own CSP. Use it for anything that stores, loads or connects.
 - `update-check.spec.ts`: the update button, under the shipped policy. It asks only when pressed.
 - `smoke.spec.ts`: write, reload, toolbar, settings. `editor.spec.ts`: find and replace, tables.
