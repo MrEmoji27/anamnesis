@@ -70,7 +70,7 @@ Installers are not signed. Windows SmartScreen will warn you.
 
 ## Run it
 
-You need [Node](https://nodejs.org) 20.19 or newer, [Rust](https://rustup.rs),
+You need [Node](https://nodejs.org) 22.18 or newer, [Rust](https://rustup.rs),
 and the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
 
 ```bash

@@ -2,7 +2,7 @@
 
 ## You need
 
-- Node 20.19 or newer.
+- Node 22.18 or newer.
 - Rust, stable, from [rustup](https://rustup.rs).
 - The [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your
   system. On Windows that is the C++ build tools and WebView2.
