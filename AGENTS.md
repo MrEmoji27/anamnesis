@@ -108,7 +108,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
 - `index.html`: Vite entry page.
 - `Dockerfile.linux-build`, `.dockerignore`: the Linux build container.
 - `README.md`: what it is, for people. `docs/BUILDING.md`: build, release, where data lives. `THIRD_PARTY_NOTICES.md`: licenses of what ships.
-- `/ort/`: the one ONNX runtime Whisper, Kokoro and Kitten share. Not in git: `ortRuntime` in `vite.config.ts` serves it from `node_modules/onnxruntime-web`. `overrides` in `package.json` keeps it to one version.
+- `/ort/`: the one ONNX runtime Whisper, Kokoro and Kitten share. Not in git: `ortRuntime` in `vite.config.ts` serves it from `node_modules/onnxruntime-web`. `overrides` in `package.json` keeps it to one version, and the alias in `vite.config.ts` keeps it to one build of that version (`asyncify`, the one transformers.js 4 loads).
 
 - `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`: for people. `.github/`: issue forms, `FUNDING.yml` (the Sponsor button; the app has its own link in `projectLinks.ts`), `workflows/ci.yml` (build, tests, e2e on Linux, Rust on Windows), Dependabot.
 
@@ -431,7 +431,9 @@ UI
 - ONNX threads crash WebView2 above the cap in `ttsResources.ts`.
 - The CSP does not cover workers: Tauri sends it with HTML only. A library in a worker can call any host. `npm run test:speech` is the guard.
 - Runtime settings go on the `env` of `@huggingface/transformers`, not the `env` of `kokoro-js`. The second one ignores them.
-- transformers.js 3 does not detect the language. No language means English. `detectLanguage` in `transcription.worker.ts` does it.
+- transformers.js does not detect the language. No language means English. `detectLanguage` in `transcription.worker.ts` does it.
+- `kokoro-js` asks for transformers.js 3. The override in `package.json` gives it ours. Without that npm installs two copies, the `/ort/` setting lands on the wrong one, and Kokoro goes silent.
+- `/ort/` is given to transformers.js as a string on purpose. Give it the two file names and it keeps its own copy of the runtime, which would outlive an app update.
 - Old UMD packages come out of Vite 8 one `default` deeper than out of Vite 7. `factoryFrom` in `vantaBackdrop.ts` copes. Look at the built app after a bundler change: dev and tests stay green.
 - Vite 8 runs one dev server and one preview per project. A second one exits.
 - `three` is behind a dynamic import. A static import puts it in the first chunk.

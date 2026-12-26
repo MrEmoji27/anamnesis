@@ -1,7 +1,7 @@
 /**
  * Which language is being spoken.
  *
- * transformers.js 3 does not detect it: give Whisper no language and it assumes
+ * transformers.js does not detect it: give Whisper no language and it assumes
  * English, so a French note comes back as English-sounding nonsense. The model
  * itself knows. Show it the start-of-transcript token and its next guess is a
  * language token, so the best scoring one of those is the answer.
