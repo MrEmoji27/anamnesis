@@ -1,0 +1,24 @@
+node_modules/
+dist/
+src-tauri/target/
+.env
+*.log
+release/
+.claude/
+.commandcode/
+.playwright-mcp/
+test-results/
+playwright-report/
+
+# local scratch
+shot-*.png
+.writetest*
+
+# Linux build artifacts (Docker writes these).
+dist-linux/
+
+# Working notes stay on your own machine
+.obsidian/
+.superpowers/
+.impeccable/
+.ruff_cache/

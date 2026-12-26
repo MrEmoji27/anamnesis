@@ -1,0 +1,2 @@
+# The Linux container runs these. CRLF breaks sh.
+*.sh text eol=lf

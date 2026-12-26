@@ -1,0 +1,73 @@
+# Linux bundles for Anamnesis.
+#
+# Tauri does not cross-compile: a .deb or an .AppImage has to be built on Linux,
+# against webkit2gtk and its friends. This image is that Linux, so the build
+# needs nothing installed on the host but Docker.
+#
+#   docker build -f Dockerfile.linux-build -t anamnesis-linux .
+#   docker run --rm -v "$PWD/dist-linux:/out" anamnesis-linux
+#
+# Ubuntu 22.04 on purpose, not 24.04: the AppImage and the .deb link against
+# whatever glibc and webkit the build machine has, so building on the older
+# distribution is what makes the result run on both.
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV CARGO_TERM_COLOR=never
+
+# webkit2gtk-4.1 and libsoup-3.0, not the 4.0/2.4 pair: this Tauri links against
+# soup3, and asking for 4.0 gets you soup2 and a build that dies in soup3-sys.
+# The rest is the bundler's own tooling: rsvg for the icons, fakeroot and dpkg
+# for the .deb, file and desktop-file-utils for the AppImage.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential \
+      curl \
+      ca-certificates \
+      file \
+      libwebkit2gtk-4.1-dev \
+      libsoup-3.0-dev \
+      libgtk-3-dev \
+      libayatana-appindicator3-dev \
+      librsvg2-dev \
+      libssl-dev \
+      pkg-config \
+      patchelf \
+      desktop-file-utils \
+      xdg-utils \
+      fakeroot \
+      dpkg-dev \
+      xz-utils \
+      squashfs-tools \
+    && rm -rf /var/lib/apt/lists/*
+
+# Node 20 from NodeSource: the distribution's own is too old for the toolchain.
+RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+# rustup rather than the distribution's rust, which lags well behind what
+# Cargo.lock expects.
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+      | sh -s -- -y --default-toolchain stable --profile minimal
+ENV PATH="/root/.cargo/bin:${PATH}"
+
+# Outside /app, so the cached target volume survives a rebuild of the image.
+ENV CARGO_TARGET_DIR=/build/target
+
+WORKDIR /app
+
+# Dependencies first, so editing the app does not reinstall them.
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY . .
+
+# The bundle targets in tauri.conf.json are Windows ones. Overridden here rather
+# than changed there, so a Windows build is never asked for a .deb.
+# The copy runs whether or not every bundler succeeded. The two are separate
+# tools: the .deb comes out of dpkg and the AppImage out of linuxdeploy, and
+# losing a good .deb because the AppImage tripped is how the first run of this
+# ended -- the container exits and takes the artifact with it.
+# The build and the copy-out live in scripts/linux-bundle.sh, which is easier to
+# read and to change than a CMD one-liner full of escaped find syntax.
+CMD ["sh", "/app/scripts/linux-bundle.sh"]

@@ -1,0 +1,10 @@
+# The build context is copied into the image; these are either huge, or built
+# for the wrong platform, or both.
+node_modules
+dist
+dist-linux
+src-tauri/target
+.git
+test-results
+playwright-report
+*.exe

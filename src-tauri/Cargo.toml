@@ -1,0 +1,29 @@
+[package]
+name = "mydd"
+version = "0.1.0"
+description = "A private local diary for text entries and voice notes."
+authors = ["zemo"]
+license = "GPL-3.0-or-later"
+edition = "2021"
+
+[lib]
+name = "mydd_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset", "tray-icon", "image-png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri-plugin-sql = { version = "2", features = ["sqlite"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-opener = "2"
+
+# Font enumeration reads the Windows font registry. Gated by target so the
+# crate is not pulled in on platforms that cannot use it: an unconditional
+# dependency here would break the Linux and macOS builds.
+[target.'cfg(windows)'.dependencies]
+winreg = "0.52"
