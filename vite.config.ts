@@ -8,7 +8,9 @@ import path from "node:path";
 // from /ort/. It comes straight from node_modules, so the binary can never be a
 // different version from the JavaScript that loads it.
 const ORT_DIR = path.resolve(process.cwd(), "node_modules/onnxruntime-web/dist");
-const ORT_FILES = ["ort-wasm-simd-threaded.jsep.mjs", "ort-wasm-simd-threaded.jsep.wasm"];
+// transformers.js 4 loads the "asyncify" build. The alias below points everybody
+// else at the same one, so the installer carries it once.
+const ORT_FILES = ["ort-wasm-simd-threaded.asyncify.mjs", "ort-wasm-simd-threaded.asyncify.wasm"];
 
 function ortRuntime(): Plugin {
   return {
@@ -37,7 +39,7 @@ function dropDuplicateOrtWasm(): Plugin {
     name: "drop-duplicate-ort-wasm",
     generateBundle(_options, bundle) {
       for (const name of Object.keys(bundle)) {
-        if (/ort-wasm-simd-threaded\.jsep-.+\.wasm$/.test(name)) {
+        if (/ort-wasm-simd-threaded\.[a-z]+-.+\.wasm$/.test(name)) {
           delete bundle[name];
         }
       }
@@ -67,6 +69,10 @@ function crossOriginIsolation(): Plugin {
 export default defineConfig({
   base: "./",
   plugins: [react(), dropDuplicateOrtWasm(), crossOriginIsolation(), ortRuntime()],
+  resolve: {
+    // Kitten asks for plain onnxruntime-web, which wants a different binary.
+    alias: [{ find: /^onnxruntime-web$/, replacement: "onnxruntime-web/webgpu" }],
+  },
   // Worker bundles go through their own Rollup pass, which needs the same
   // cleanup (the duplicate WASM reference lives inside the Kokoro worker).
   worker: {
