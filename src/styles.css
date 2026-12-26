@@ -3565,6 +3565,7 @@ textarea { resize: none; }
   height: 54px;
   background-color: var(--paper);
   background-position: center;
+  container-type: inline-size;
 }
 /*
  * The still frame inside an animated preset's swatch.
@@ -3585,7 +3586,9 @@ textarea { resize: none; }
   pointer-events: none;
   user-select: none;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 2.25px;
+  /* 78 columns, a little over half as wide as they are tall: 2.3cqw fills a
+     narrow chip to its edges and no further. */
+  font-size: min(2.25px, 2.3cqw);
   line-height: 1;
   letter-spacing: 0;
   white-space: pre;
