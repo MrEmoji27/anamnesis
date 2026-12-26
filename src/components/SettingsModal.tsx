@@ -112,7 +112,6 @@ type Props = {
   onClose: () => void;
   onChange: (patch: Partial<Settings>) => void;
   onThemeChange: (id: ThemeId) => void;
-  whisperSupported: boolean;
   /** v0.8.0 — start the screensaver from Settings (which closes first). */
   onStartScreensaver?: () => void;
   /** v0.8.6 — called after this diary's look is given or taken away, so the
@@ -194,7 +193,7 @@ function Toggle({ active, onToggle, label }: { active: boolean; onToggle: () => 
   );
 }
 
-export function SettingsModal({ open, settings, activeTheme, onClose, onChange, onThemeChange, whisperSupported, onStartScreensaver, onOwnLookChanged }: Props) {
+export function SettingsModal({ open, settings, activeTheme, onClose, onChange, onThemeChange, onStartScreensaver, onOwnLookChanged }: Props) {
   // Every row, for backups and for deleting. `written` is what people see.
   const entries         = useChronicleStore(s => s.entries);
   const written         = useWrittenEntries();
@@ -2193,23 +2192,21 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                 </select>
               </div>
 
-              {whisperSupported && (
-                <div className="settings-row">
-                  <div className="settings-row__label">
-                    <span>Transcription Service</span>
-                    <small>Engine used to transcribe voice recordings</small>
-                  </div>
-                  <select
-                    className="settings-select"
-                    value={settings.transcriptionBackend}
-                    onChange={e => onChange({ transcriptionBackend: e.target.value as any })}
-                    aria-label="Transcription service backend"
-                  >
-                    <option value="native">Browser Native (Web Speech)</option>
-                    <option value="whisper">Local Whisper AI (Private)</option>
-                  </select>
+              <div className="settings-row">
+                <div className="settings-row__label">
+                  <span>Transcription Service</span>
+                  <small>Engine used to transcribe voice recordings</small>
                 </div>
-              )}
+                <select
+                  className="settings-select"
+                  value={settings.transcriptionBackend}
+                  onChange={e => onChange({ transcriptionBackend: e.target.value as any })}
+                  aria-label="Transcription service backend"
+                >
+                  <option value="native">Browser Native (Web Speech)</option>
+                  <option value="whisper">Local Whisper AI (Private)</option>
+                </select>
+              </div>
 
               <div className="settings-row">
                 <div className="settings-row__label">
@@ -2494,7 +2491,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
               </div>
 
               {/* Local transcription */}
-              {whisperSupported && settings.transcriptionBackend === 'whisper' && (
+              {settings.transcriptionBackend === 'whisper' && (
                 <div style={{ marginTop: 20, borderTop: '1px solid var(--border)', paddingTop: 16 }}>
                   <p className="settings-section-title" style={{ fontSize: 12, textTransform: 'uppercase', color: 'var(--accent-ink)', fontWeight: 600, letterSpacing: '0.05em', marginBottom: 16 }}>Transcription model</p>
 

@@ -129,7 +129,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
 - `tauri.conf.json`: product name, identifier, CSP, bundle targets. The build rewrites `version`.
 - `Cargo.toml`: Rust deps. `winreg` is Windows only.
 - `capabilities/default.json`: what the window may call.
-- `hooks.nsh`: installer asks about local Whisper, writes `whisper_config.json`.
+- `hooks.nsh`: installer asks about local Whisper, writes `whisper_config.json`. The answer picks the engine on the first run only (`verifyWhisper` in `App.tsx`).
 - `build.rs`, `src/main.rs`: boilerplate. `main.rs` calls `mydd_lib::run`.
 - `src/lib.rs` (about 720 lines): every Tauri command. Regions:
   - `check_whisper_support`: reads the installer's answer about local Whisper.
@@ -299,6 +299,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
   - Guards: `isCurrentTranscriptionMessage`, `isCurrentRecordingStart`, `isCurrentTranscriptionRequest`, `decodeAudioDataAndClose`.
   - Text helpers: `formatTimer`, `mapLocaleToWhisperLanguage`, `getSpeechRecClass`, `appendTranscript`.
   - `AudioPanel`: analysers (`startPlaybackAnalyser`, `startAnalyser`), `startRecording`, `stopRecording`, `transcribeAudioBlob`, `reTranscribe`, note actions, `togglePlayback`, `playFromTimestamp`, then the JSX.
+- `transcriptState.ts`: what a note says while it has no words, and the error texts. `hasWords`, `shownTranscript`.
 - `transcription.worker.ts`: Whisper and Moonshine in a Worker. `whisperLanguage.ts`: which language it heard.
 - `Visualizer.tsx`, `visualizerModes.ts`, `themeColors.ts`: the visualiser and its colours.
 - `VoiceFocusCanvas.tsx`: voice focus mode.
@@ -353,7 +354,7 @@ Modals and panels
 ### e2e/ (Playwright, browser build)
 
 - `encryption-claim.spec.ts`: Settings, Security says encrypted only when the diary has a password.
-- `voice-notes.spec.ts`: records from Chromium's fake microphone. The note is saved, and the record button's icon can be seen at rest, under the pointer and while recording. Deleting a playing note stops the sound.
+- `voice-notes.spec.ts`: records from Chromium's fake microphone. The note is saved, and the record button's icon can be seen at rest, under the pointer and while recording. Deleting a playing note stops the sound. A note left half transcribed can be tried again. No connection is said in words.
 - `shippedPolicy.ts`: `useShippedPolicy(page)` serves the page under the desktop app's own CSP. Use it for anything that stores, loads or connects.
 - `update-check.spec.ts`: the update button, under the shipped policy. It asks only when pressed.
 - `smoke.spec.ts`: write, reload, toolbar, settings. `editor.spec.ts`: find and replace, tables.

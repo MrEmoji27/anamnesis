@@ -6,6 +6,9 @@ import { Visualizer } from './Visualizer';
 import { audioStorage } from '../services/mediaStorage';
 import { downloadBlob } from '../services/download';
 import type { TtsResourceProfile } from '../services/ttsResources';
+import {
+  TRANSCRIBING, TRANSCRIPTION_FAILED, hasWords, shownTranscript, systemSpeechErrorText, transcriberErrorText,
+} from './transcriptState';
 
 interface ISpeechRecognitionEvent {
   readonly resultIndex: number;
@@ -201,6 +204,13 @@ export function AudioPanel({
   const [transcribingStatus, setTranscribingStatus] = useState<'idle' | 'loading' | 'progress' | 'analyzing' | 'completed' | 'error'>('idle');
   const [transcribingProgress, setTranscribingProgress] = useState(0);
   const [transcribingProgressFile, setTranscribingProgressFile] = useState('');
+  /** The notes being transcribed right now, by this panel. */
+  const [busyNotes, setBusyNotes] = useState<ReadonlySet<string>>(new Set());
+  const setBusy = (noteId: string, busy: boolean) => setBusyNotes(prev => {
+    const next = new Set(prev);
+    if (busy) next.add(noteId); else next.delete(noteId);
+    return next;
+  });
 
   const mediaRecorder     = useRef<MediaRecorder | null>(null);
   const chunks            = useRef<Blob[]>([]);
@@ -246,8 +256,13 @@ export function AudioPanel({
 
   useEffect(() => {
     // Whisper selects its thread count when the model worker initializes.
-    workerRef.current?.terminate();
-    workerRef.current = null;
+    // Whatever it was doing ends here, so its notes offer Re-transcribe.
+    if (workerRef.current) {
+      workerRef.current.terminate();
+      workerRef.current = null;
+      setBusyNotes(new Set());
+      setTranscribingStatus('idle');
+    }
     transcriptionRequestRef.current += 1;
   }, [transcriptionResourceProfile, transcriptionResourceUnlocked, transcriptionMaxThreads]);
 
@@ -477,7 +492,7 @@ export function AudioPanel({
             audioUrl: '',
             name:     `Voice note ${noteIndex}`,
             duration: Math.max(1, Math.round((performance.now() - startedAt.current) / 1000)),
-            transcript: transcriptionBackend === 'whisper' ? 'Transcribing...' : transcript,
+            transcript: transcriptionBackend === 'whisper' ? TRANSCRIBING : transcript,
           });
 
           if (transcriptionBackend === 'native' && (dualRef.current || autoInsertRef.current) && transcript) {
@@ -486,91 +501,11 @@ export function AudioPanel({
           }
 
           if (transcriptionBackend === 'whisper') {
-            try {
-              setTranscribingStatus('loading');
-              setTranscribingProgress(0);
-              setTranscribingProgressFile('');
-
-              const arrayBuffer = await blob.arrayBuffer();
-              const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-              const audioBuffer = await decodeAudioDataAndClose(audioCtx, arrayBuffer);
-
-              const offlineCtx = new OfflineAudioContext(
-                1,
-                Math.round(audioBuffer.duration * 16000),
-                16000
-              );
-              const bufferSource = offlineCtx.createBufferSource();
-              bufferSource.buffer = audioBuffer;
-              bufferSource.connect(offlineCtx.destination);
-              bufferSource.start();
-
-              const renderedBuffer = await offlineCtx.startRendering();
-              const audioData = renderedBuffer.getChannelData(0);
-
-              if (!workerRef.current) {
-                workerRef.current = new Worker(
-                  new URL('./transcription.worker.ts', import.meta.url),
-                  { type: 'module' }
-                );
-              }
-
-              const worker = workerRef.current;
-              const requestId = ++transcriptionRequestRef.current;
-              
-              const handleWorkerMessage = (event: MessageEvent) => {
-                const { status, progress, file, text, segments, error, noteId: msgNoteId, requestId: msgRequestId } = event.data;
-                if (!isCurrentTranscriptionMessage({ noteId: msgNoteId, requestId: msgRequestId }, noteId, requestId)) return;
-                
-                if (status === 'loading') {
-                  setTranscribingStatus('loading');
-                } else if (status === 'progress') {
-                  setTranscribingStatus('progress');
-                  setTranscribingProgress(progress || 0);
-                  if (file) setTranscribingProgressFile(file);
-                } else if (status === 'analyzing') {
-                  setTranscribingStatus('analyzing');
-                } else if (status === 'completed') {
-                  setTranscribingStatus('completed');
-                  const cleanText = text ? addTrailingPeriod(capitalizeFirst(text.trim())) : '';
-                  
-                  updateAudioNoteTranscript(noteId, cleanText || 'No speech detected.', segments);
-                  
-                  if ((dualRef.current || autoInsertRef.current) && cleanText) {
-                    const current = useChronicleStore.getState().getEntryByDate(selectedDate)?.content ?? '';
-                    upsertEntry(selectedDate, { content: appendTranscript(current, cleanText) });
-                  }
-                  
-                  worker.removeEventListener('message', handleWorkerMessage);
-                } else if (status === 'error') {
-                  setTranscribingStatus('error');
-                  setError(error || 'Whisper transcription failed.');
-                  updateAudioNoteTranscript(noteId, 'Transcription failed.');
-                  worker.removeEventListener('message', handleWorkerMessage);
-                }
-              };
-
-              worker.addEventListener('message', handleWorkerMessage);
-              
-              const whisperLang = mapLocaleToWhisperLanguage(speechLangRef.current);
-              worker.postMessage({
-                audio: audioData,
-                language: whisperLang,
-                modelName: transcriptionModelRef.current,
-                task: transcriptionTaskRef.current,
-                resourceProfile: transcriptionResourceProfile,
-                resourceUnlocked: transcriptionResourceUnlocked,
-                maxThreads: transcriptionMaxThreads,
-                noteId: noteId,
-                requestId,
-              });
-
-            } catch (err: any) {
-              console.error(err);
-              setError('Failed to process audio for Whisper.');
-              updateAudioNoteTranscript(noteId, 'Failed to process audio.');
-              setTranscribingStatus('error');
-            }
+            await transcribeAudioBlob(blob, noteId, words => {
+              if (!dualRef.current && !autoInsertRef.current) return;
+              const current = useChronicleStore.getState().getEntryByDate(selectedDate)?.content ?? '';
+              upsertEntry(selectedDate, { content: appendTranscript(current, words) });
+            });
           }
         } catch (err) {
           console.error(err);
@@ -618,13 +553,9 @@ export function AudioPanel({
         };
         rec.onerror = (e: any) => {
           console.error('[SpeechRecognition error]', e);
-          if (e.error === 'language-not-supported') {
-            setError(`Language '${speechLangRef.current}' is not supported by your browser or system speech engine.`);
-          } else if (e.error === 'not-allowed') {
-            setError('Microphone permission denied.');
-          } else {
-            setInterimTranscript('');
-          }
+          setInterimTranscript('');
+          const problem = systemSpeechErrorText(e.error, speechLangRef.current);
+          if (problem) setError(problem);
         };
         rec.onend   = () => { recognitionRef.current = null; };
         // rec.start() can throw (e.g. recognition unavailable in this webview).
@@ -674,12 +605,19 @@ export function AudioPanel({
     upsertEntry(selectedDate, { content: appendTranscript(current, transcript) });
   };
 
-  // v0.7.5 R5 — re-run Whisper on an already-recorded note. Reuses the same
-  // decode→worker pipeline as live recording; the worker filters by noteId.
-  const transcribeAudioBlob = async (blob: Blob, noteId: string) => {
+  // One way from sound to words, for a new recording and for Re-transcribe.
+  const transcribeAudioBlob = async (blob: Blob, noteId: string, onWords?: (text: string) => void) => {
     const requestId = ++transcriptionRequestRef.current;
+    const failed = (message: string) => {
+      setBusy(noteId, false);
+      updateAudioNoteTranscript(noteId, TRANSCRIPTION_FAILED);
+      // A newer request owns the status line and the error line.
+      if (!isCurrentTranscriptionRequest(requestId, transcriptionRequestRef.current)) return;
+      setTranscribingStatus('error');
+      setError(message);
+    };
+    setBusy(noteId, true);
     try {
-      setError(null);
       setTranscribingStatus('loading');
       setTranscribingProgress(0);
       setTranscribingProgressFile('');
@@ -697,6 +635,10 @@ export function AudioPanel({
         workerRef.current = new Worker(new URL('./transcription.worker.ts', import.meta.url), { type: 'module' });
       }
       const worker = workerRef.current;
+      const letGo = () => {
+        worker.removeEventListener('message', handleWorkerMessage);
+        worker.removeEventListener('error', handleWorkerCrash);
+      };
       const handleWorkerMessage = (event: MessageEvent) => {
         const { status, progress, file, text, segments, error, noteId: msgNoteId, requestId: msgRequestId } = event.data;
         if (!isCurrentTranscriptionMessage({ noteId: msgNoteId, requestId: msgRequestId }, noteId, requestId)) return;
@@ -709,18 +651,26 @@ export function AudioPanel({
         } else if (status === 'analyzing') {
           setTranscribingStatus('analyzing');
         } else if (status === 'completed') {
+          letGo();
+          setBusy(noteId, false);
           setTranscribingStatus('completed');
           const cleanText = text ? addTrailingPeriod(capitalizeFirst(text.trim())) : '';
           updateAudioNoteTranscript(noteId, cleanText || 'No speech detected.', segments);
-          worker.removeEventListener('message', handleWorkerMessage);
+          if (cleanText) onWords?.(cleanText);
         } else if (status === 'error') {
-          setTranscribingStatus('error');
-          setError(error || 'Whisper transcription failed.');
-          updateAudioNoteTranscript(noteId, 'Transcription failed.');
-          worker.removeEventListener('message', handleWorkerMessage);
+          letGo();
+          failed(transcriberErrorText(error));
         }
       };
+      // A worker that dies sends no message, so nothing else would end the wait.
+      const handleWorkerCrash = (event: ErrorEvent) => {
+        letGo();
+        worker.terminate();
+        if (workerRef.current === worker) workerRef.current = null;
+        failed(transcriberErrorText(event.message));
+      };
       worker.addEventListener('message', handleWorkerMessage);
+      worker.addEventListener('error', handleWorkerCrash);
       const whisperLang = mapLocaleToWhisperLanguage(speechLangRef.current);
       worker.postMessage({
         audio: audioData,
@@ -734,11 +684,8 @@ export function AudioPanel({
         requestId,
       });
     } catch (err) {
-      if (!isCurrentTranscriptionRequest(requestId, transcriptionRequestRef.current)) return;
       console.error(err);
-      setError('Failed to process audio for Whisper.');
-      setTranscribingStatus('error');
-      updateAudioNoteTranscript(noteId, 'Transcription failed.');
+      failed('The recording is saved, but its sound could not be read for transcription.');
     }
   };
 
@@ -750,7 +697,8 @@ export function AudioPanel({
     }
     const blob = await audioStorage.get(note.id);
     if (!blob) { setError('Audio for this note could not be loaded.'); return; }
-    updateAudioNoteTranscript(note.id, 'Transcribing...');
+    setError(null);
+    updateAudioNoteTranscript(note.id, TRANSCRIBING);
     await transcribeAudioBlob(blob, note.id);
   };
 
@@ -1025,7 +973,7 @@ export function AudioPanel({
                   )}
                   <small>
                     {note.duration}s · local
-                    {note.transcript ? ' · transcribed' : ''}
+                    {hasWords(note.transcript) ? ' · transcribed' : ''}
                   </small>
 
                   {note.transcript && (
@@ -1037,7 +985,7 @@ export function AudioPanel({
                         title={isExpanded ? 'Collapse transcript' : 'Expand transcript'}
                         style={{ cursor: 'pointer' }}
                       >
-                        {note.transcript}
+                        {shownTranscript(note.transcript, busyNotes.has(note.id))}
                       </p>
 
                       {isExpanded && note.segments && note.segments.length > 0 && (
@@ -1096,7 +1044,7 @@ export function AudioPanel({
                   >
                     <Download size={13} />
                   </button>
-                  {note.transcript && note.transcript !== 'Transcribing...' && note.transcript !== 'Transcription failed.' && (
+                  {hasWords(note.transcript) && (
                     <button
                       className="icon-button subtle"
                       type="button"
@@ -1109,7 +1057,7 @@ export function AudioPanel({
                         : <ClipboardCopy size={12} />}
                     </button>
                   )}
-                  {note.transcript && note.transcript !== 'Transcribing...' && note.transcript !== 'Transcription failed.' && canEdit && (
+                  {hasWords(note.transcript) && canEdit && (
                     <button
                       className="icon-button subtle"
                       type="button"
@@ -1120,7 +1068,7 @@ export function AudioPanel({
                       <FileText size={12} />
                     </button>
                   )}
-                  {transcriptionBackend === 'whisper' && canEdit && note.transcript && note.transcript !== 'Transcribing...' && (
+                  {transcriptionBackend === 'whisper' && canEdit && !busyNotes.has(note.id) && (
                     <button
                       className="icon-button subtle"
                       type="button"

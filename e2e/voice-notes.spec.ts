@@ -109,3 +109,34 @@ test('deleting a note while it plays stops the sound', async ({ page }) => {
   await page.waitForTimeout(300);
   expect(await paused()).toBe(true);
 });
+
+test('a note left half transcribed can be tried again', async ({ page }) => {
+  // The download never answers, so the transcriber is still at it when the app goes away.
+  await page.route(/huggingface\.co/, () => {});
+  await page.goto('/');
+  await page.locator('.rich-editor .tt-content').click();
+  await page.keyboard.type('Said out loud.');
+  await page.getByRole('button', { name: 'Start recording' }).click();
+  await page.waitForTimeout(1300);
+  await page.getByRole('button', { name: 'Stop recording' }).click();
+  await expect(page.locator('.note-transcript')).toHaveText('Transcribing...');
+  await expect(page.getByRole('button', { name: 'Re-transcribe' })).toHaveCount(0);
+
+  await page.waitForTimeout(1000); // the save is debounced
+  await page.reload();
+  await expect(page.locator('.note-transcript')).toHaveText('Transcription stopped before it finished.');
+  await expect(page.getByRole('button', { name: 'Re-transcribe' })).toBeVisible();
+});
+
+test('with no connection, the note says the model could not be downloaded', async ({ page }) => {
+  await page.route(/huggingface\.co/, route => route.abort());
+  await page.goto('/');
+  await page.locator('.rich-editor .tt-content').click();
+  await page.keyboard.type('Said out loud.');
+  await page.getByRole('button', { name: 'Start recording' }).click();
+  await page.waitForTimeout(1300);
+  await page.getByRole('button', { name: 'Stop recording' }).click();
+  await expect(page.getByText('the transcription model could not be downloaded', { exact: false })).toBeVisible();
+  await expect(page.getByText('Voice note 1', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Re-transcribe' })).toBeVisible();
+});

@@ -99,7 +99,6 @@ export function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [ttsError, setTtsError] = useState<string | null>(null);
-  const [whisperSupported, setWhisperSupported] = useState(true);
   const [plannerOpen, setPlannerOpen] = useState(false);
   const [namePageId, setNamePageId] = useState<string | null>(null);
   const [peopleOpen, setPeopleOpen] = useState(false);
@@ -333,38 +332,24 @@ export function App() {
     return () => unlisten?.();
   }, []);
 
-  // Check Whisper support from the backend
+  // The installer asks whether to transcribe with Whisper. Its answer picks the
+  // engine on the first run. After that the choice in Settings, Voice stands:
+  // applying "No" at every start left no way to change your mind.
   useEffect(() => {
     async function verifyWhisper() {
       try {
         const isTauri = typeof window !== 'undefined' && (window as any).__TAURI_INTERNALS__ !== undefined;
-        if (isTauri) {
-          const { invoke } = await import('@tauri-apps/api/core');
-          const supported = await invoke<boolean>('check_whisper_support');
-          setWhisperSupported(supported);
-          
-          const isFirstRun = localStorage.getItem('anamnesis.settings') === null && 
-                             localStorage.getItem('chronicle.settings') === null;
-          
-          if (!supported) {
-            setSettings(prev => {
-              if (prev.transcriptionBackend === 'whisper') {
-                const next = { ...prev, transcriptionBackend: 'native' as const };
-                settingsService.save(next);
-                settingsService.apply(next);
-                return next;
-              }
-              return prev;
-            });
-          } else if (isFirstRun) {
-            setSettings(prev => {
-              const next = { ...prev, transcriptionBackend: 'whisper' as const };
-              settingsService.save(next);
-              settingsService.apply(next);
-              return next;
-            });
-          }
-        }
+        const isFirstRun = localStorage.getItem('anamnesis.settings') === null &&
+                           localStorage.getItem('chronicle.settings') === null;
+        if (!isTauri || !isFirstRun) return;
+        const { invoke } = await import('@tauri-apps/api/core');
+        const wanted = await invoke<boolean>('check_whisper_support');
+        setSettings(prev => {
+          const next = { ...prev, transcriptionBackend: wanted ? 'whisper' as const : 'native' as const };
+          settingsService.save(next);
+          settingsService.apply(next);
+          return next;
+        });
       } catch (err) {
         console.error('Failed to check whisper support:', err);
       }
@@ -1354,7 +1339,6 @@ export function App() {
         onClose={() => setSettingsOpen(false)}
         onChange={updateSettings}
         onThemeChange={handleThemeChange}
-        whisperSupported={whisperSupported}
         onStartScreensaver={() => { setSettingsOpen(false); screensaver.start(); }}
         onOwnLookChanged={() => { if (currentDiaryId) applyLookFor(currentDiaryId); }}
       />
