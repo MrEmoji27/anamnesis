@@ -15,9 +15,7 @@ One page per day. You write on it. It saves to a SQLite file on your own disk.
 There is no account. There is no server. Pull the network cable out and it
 still works.
 
-[Get the film](https://github.com/MrEmoji27/anamnesis/releases/download/v0.9.2/anamnesis.mp4).
-25 seconds, 6 MB, with sound. The app in it is the real app. The diary in it is
-made up.
+The pictures on this page are the real app. The diary in them is made up.
 
 ## Get it
 
