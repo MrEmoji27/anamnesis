@@ -231,6 +231,23 @@ export function vantaOptions(id: VantaEffectId, palette: VantaPalette): Record<s
  * `window.THREE` otherwise, and putting a copy of three on the global object
  * of an app that does not otherwise have one is a poor trade for one import.
  */
+/**
+ * The effect, out of whatever the bundler wrapped it in.
+ *
+ * Vanta is an old UMD file. Vite 7 handed it over as `default`, Vite 8 as
+ * `default.default`, and with only the first one looked for the backdrop
+ * silently never started.
+ */
+export function factoryFrom(mod: unknown): ((options: unknown) => VantaHandle) | null {
+  let found = mod;
+  for (let depth = 0; depth < 3; depth++) {
+    if (typeof found === 'function') return found as (options: unknown) => VantaHandle;
+    if (!found || typeof found !== 'object') return null;
+    found = (found as { default?: unknown }).default;
+  }
+  return null;
+}
+
 export async function startVanta(
   id: VantaEffectId,
   el: HTMLElement,
@@ -238,9 +255,12 @@ export async function startVanta(
 ): Promise<VantaHandle | null> {
   try {
     const [three, mod] = await Promise.all([import('three'), LOADERS[id]()]);
-    const factory = (mod as { default?: unknown }).default;
-    if (typeof factory !== 'function') return null;
-    const handle = (factory as (o: unknown) => VantaHandle)({
+    const factory = factoryFrom(mod);
+    if (!factory) throw new Error('the effect is not where it should be in its module');
+    // Vanta paints the numbers it is given. three would convert them for lit
+    // scenes first, and the theme's colours came out several shades too dark.
+    three.ColorManagement.enabled = false;
+    const handle = factory({
       el,
       THREE: three,
       ...vantaOptions(id, palette),

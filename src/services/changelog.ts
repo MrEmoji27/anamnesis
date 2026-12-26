@@ -68,6 +68,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'The tray icon now brings back a minimized window too',
       'Kokoro uses the speech engine that ships with the app. It was downloading that part from another company’s server',
       'If a transcription model fails to download, trying again now works without a restart',
+      'The Mist wallpaper has the colours of your theme. They came out much too dark',
       'The globe had east on the left, and the heartbeat ran backwards',
       'Coloured and faint text is readable in every theme, whatever colour your diary is',
       'Screen readers say the day in the calendar, and Tab stays inside the planner, the diary list and the reader while they are open',

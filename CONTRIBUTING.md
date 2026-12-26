@@ -15,7 +15,7 @@ Found a hole in the security? Do not open an issue. Read
 
 ## Run it
 
-You need Node 20.19 or newer. You need Rust only for the desktop window.
+You need Node 22.18 or newer. You need Rust only for the desktop window.
 
 ```bash
 npm install

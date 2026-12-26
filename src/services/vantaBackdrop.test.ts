@@ -13,11 +13,28 @@ import {
   BACKDROP_FPS,
   VANTA_EFFECTS,
   cssColorToInt,
+  factoryFrom,
   throttleTo,
   vantaOptions,
   type VantaHandle,
   type VantaPalette,
 } from './vantaBackdrop';
+
+describe('factoryFrom', () => {
+  const effect = () => ({}) as VantaHandle;
+
+  it('finds the effect however the bundler wrapped it', () => {
+    expect(factoryFrom(effect)).toBe(effect);
+    expect(factoryFrom({ default: effect }), 'Vite 7').toBe(effect);
+    expect(factoryFrom({ default: { default: effect } }), 'Vite 8').toBe(effect);
+  });
+
+  it('says so when there is none', () => {
+    expect(factoryFrom({})).toBeNull();
+    expect(factoryFrom({ default: { FOG: effect } })).toBeNull();
+    expect(factoryFrom(undefined)).toBeNull();
+  });
+});
 
 describe('cssColorToInt', () => {
   it('reads the hex a stylesheet is written in', () => {

@@ -195,7 +195,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
 - `dayLinkEvents.ts`: the app-wide "open this day" and "open this name" requests. `requestOpenDay`, `onOpenDayRequest`, `requestOpenName`, `onOpenNameRequest`, `withCurrentNames`.
 - `dateQuery.ts`: text typed after `@` turned into a day. `parseDateQuery`.
 - `compositionMedia.ts`: where a new image goes and how wide. `renderCompositionMedia.ts`: the same for the reader.
-- `outline.ts`: headings of an entry. `selection.ts`: selection helpers. `paste.ts`: `looksLikeMarkdown`.
+- `outline.ts`: headings of an entry. `paste.ts`: `looksLikeMarkdown`.
 - `findReplace.ts`: match counting. `codeHighlight.ts`, `highlightHtml.ts`: code block colours.
 - `mediaMarkers.ts`, `colorMarkers.ts`: legacy inline markers.
 
@@ -297,7 +297,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
   - Text helpers: `formatTimer`, `mapLocaleToWhisperLanguage`, `getSpeechRecClass`, `appendTranscript`.
   - `AudioPanel`: analysers (`startPlaybackAnalyser`, `startAnalyser`), `startRecording`, `stopRecording`, `transcribeAudioBlob`, `reTranscribe`, note actions, `togglePlayback`, `playFromTimestamp`, then the JSX.
 - `transcription.worker.ts`: Whisper and Moonshine in a Worker. `whisperLanguage.ts`: which language it heard.
-- `Visualizer.tsx`, `Waveform.tsx`, `visualizerModes.ts`, `themeColors.ts`: the visualiser and its colours.
+- `Visualizer.tsx`, `visualizerModes.ts`, `themeColors.ts`: the visualiser and its colours.
 - `VoiceFocusCanvas.tsx`: voice focus mode.
 
 ### src/components/
@@ -429,6 +429,8 @@ UI
 - The CSP does not cover workers: Tauri sends it with HTML only. A library in a worker can call any host. `npm run test:speech` is the guard.
 - Runtime settings go on the `env` of `@huggingface/transformers`, not the `env` of `kokoro-js`. The second one ignores them.
 - transformers.js 3 does not detect the language. No language means English. `detectLanguage` in `transcription.worker.ts` does it.
+- Old UMD packages come out of Vite 8 one `default` deeper than out of Vite 7. `factoryFrom` in `vantaBackdrop.ts` copes. Look at the built app after a bundler change: dev and tests stay green.
+- Vite 8 runs one dev server and one preview per project. A second one exits.
 - `three` is behind a dynamic import. A static import puts it in the first chunk.
 - Sort theme colours by chroma, not saturation.
 - `--accent` is for shapes. For letters use `--accent-ink`, and `--on-accent` on top of it. The accent can be any diary colour.
