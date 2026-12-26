@@ -108,6 +108,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
 - `index.html`: Vite entry page.
 - `Dockerfile.linux-build`, `.dockerignore`: the Linux build container.
 - `README.md`: what it is, for people. `docs/BUILDING.md`: build, release, where data lives. `THIRD_PARTY_NOTICES.md`: licenses of what ships.
+- `docs/img/*.avif`: the README pictures. Each moving one has a `-still` twin for people who turn motion off. The diary in them is invented. Never photograph a real one.
 - `/ort/`: the one ONNX runtime Whisper, Kokoro and Kitten share. Not in git: `ortRuntime` in `vite.config.ts` serves it from `node_modules/onnxruntime-web`. `overrides` in `package.json` keeps it to one version, and the alias in `vite.config.ts` keeps it to one build of that version (`asyncify`, the one transformers.js 4 loads).
 
 - `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`: for people. `.github/`: issue forms, `FUNDING.yml` (the Sponsor button; the app has its own link in `projectLinks.ts`), `workflows/ci.yml` (build, tests, e2e on Linux, Rust on Windows), Dependabot.

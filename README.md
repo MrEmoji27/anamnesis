@@ -4,11 +4,20 @@
 
 ἀνάμνησις. Greek. The act of recalling things past.
 
-![Anamnesis: the calendar on the left, today's page in the middle](docs/img/screenshot.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/themes-still.avif" type="image/avif">
+  <img src="docs/img/themes.avif" alt="Anamnesis with one diary page open, cut into 58 slanted slices. Each slice is a different theme, from black on the left to white on the right." width="100%">
+</picture>
+
+That is one window. Every slice is a different theme. There are 58.
 
 One page per day. You write on it. It saves to a SQLite file on your own disk.
 There is no account. There is no server. Pull the network cable out and it
 still works.
+
+[Get the film](https://github.com/MrEmoji27/anamnesis/releases/download/v0.9.2/anamnesis.mp4).
+25 seconds, 6 MB, with sound. The app in it is the real app. The diary in it is
+made up.
 
 ## Get it
 
@@ -21,15 +30,37 @@ It is free. All of it. There is no paid version hiding behind it.
 
 ## What it does
 
-**Write.** A real editor: headings, tables, tasks, callouts, code, footnotes.
-Paste a picture and it sits in the text. Type `/` for blocks. Type `@yesterday`
-to link a day. Type `@Mom` to mention a person, then see every day they are in.
+### Write
 
-**Speak.** Record voice notes. Whisper or Moonshine turns them into text.
-Supertonic, Kokoro or Kitten reads your entries back to you, in 31 languages.
-All of it on your CPU. Pick a model in Settings, Voice, and download it once.
+A real editor: headings, tables, tasks, callouts, code, footnotes. Paste a
+picture and it sits in the text. Type `/` for blocks. Type `@yesterday` to link
+a day. Type `@Mom` to mention a person, then see every day they are in.
 
-**Read.** A full window reader: one page, one long scroll, or an open book.
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/mention-still.avif" type="image/avif">
+  <img src="docs/img/mention.avif" alt="Typing “Told @Mom about it.” in the editor, then clicking the name. A page opens with the four days Mom is mentioned on." width="100%">
+</picture>
+
+### Speak
+
+Record voice notes. Whisper or Moonshine turns them into text. Supertonic,
+Kokoro or Kitten reads your entries back to you, in 31 languages. All of it on
+your CPU. Pick a model in Settings, Voice, and download it once.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/voice-still.avif" type="image/avif">
+  <img src="docs/img/voice.avif" alt="Recording a two second voice note. The sound bars move, the recording stops, and the words “Call home on Sunday.” appear under it." width="100%">
+</picture>
+
+### Read
+
+A full window reader: one page, one long scroll, or an open book.
+
+<picture>
+  <img src="docs/img/book.avif" alt="The reader in book mode: a Christmas entry laid out over two facing pages." width="100%">
+</picture>
+
+### And the rest
 
 **Make it yours.** 58 themes, or build your own. Wallpapers, glass, any font on
 your computer. Save the whole setup as one file and give it to a friend.
