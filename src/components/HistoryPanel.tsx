@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useChronicleStore } from '../hooks/useChronicleStore';
+import { useWrittenEntries } from '../hooks/useWrittenEntries';
 import type { Entry } from '../types';
 import { formatMonthKey, formatShortDate } from '../utils/date';
 import { LottieCue } from './LottieCue';
@@ -10,7 +11,7 @@ type HistoryPanelProps = {
 };
 
 export function HistoryPanel({ onOpenDate }: HistoryPanelProps) {
-  const entries = useChronicleStore((state) => state.entries);
+  const entries = useWrittenEntries();
   const selectedDate = useChronicleStore((state) => state.selectedDate);
   const [isOpen, setIsOpen] = useState(false);
 

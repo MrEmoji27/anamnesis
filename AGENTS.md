@@ -177,6 +177,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
 ### src/hooks/
 
 - `useChronicleStore.ts`: the Zustand store. Entries, audio notes, selected date, tags. Debounced save (`SAVE_DEBOUNCE_MS`), `flushEntrySave`, `safetyNetFlushTick`, `storageBackend`.
+- `useWrittenEntries.ts`: the entries to count and show. `state.entries` is every row, blank ones too; use that one for backups and deleting.
 - `useDiaryTodos.ts`: one diary's todos, kept current.
 - `useDialogChrome.ts`: shared modal behaviour for Planner and Expenses.
 - `usePeek.ts`: hold a key to peek through the glass.
@@ -225,6 +226,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
   - `DiarySnapshot`, `snapshotStorage`: safety snapshots before a restore.
 - `diaryService.ts`: the diary list, passwords, recovery keys, active diary. Key `anamnesis.diaries`.
 - `entryContent.ts`: `entryHtml`, word count, old entry to HTML.
+- `blankEntries.ts`: which days have something on them. `isBlankRow`, `writtenEntries`.
 - `backup.ts`: full backup format v4. Build, serialize, sealed scheduled backups, restore prompts.
 - `autoBackupService.ts`: scheduled backups to a folder. `runAutoBackupIfDue`.
 - `diaryKeyContainer.ts`: a file sealed with the diary's own key.
@@ -351,7 +353,7 @@ Modals and panels
 
 - `smoke.spec.ts`: write, reload, toolbar, settings. `editor.spec.ts`: find and replace, tables.
 - `regression.spec.ts`: one test per past bug. `video-storage.spec.ts`: desktop-only panels stay hidden.
-- `composition-media.spec.ts`, `day-links.spec.ts`, `names.spec.ts`: 0.9.0 features.
+- `composition-media.spec.ts`, `day-links.spec.ts`, `names.spec.ts`: 0.9.0 features. `blank-days.spec.ts`: an untouched day is not an entry.
 
 ### Tests with no twin file
 
@@ -406,6 +408,7 @@ Tests
 
 Data
 - SQLite runs on a pool. BEGIN and COMMIT across calls lost data up to 0.6.7. One statement per write.
+- TipTap reports `<p></p>` as an edit when a page opens. `upsertEntry` drops it when the day has no row. An empty patch with a title and tags still makes a row on purpose, to hang media on.
 - A load failure must show as a failure, not an empty diary (`loadError` in the store).
 - A sealed diary must never get a clear write. `mustRefuseWrite` in `entrySealing.ts` is the guard.
 - Changing or removing a password once destroyed media. The data key is rewrapped, never reminted. Keep it so.

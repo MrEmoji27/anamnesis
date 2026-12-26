@@ -2,6 +2,7 @@ import { Search, SlidersHorizontal, Bookmark, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useChronicleStore } from '../hooks/useChronicleStore';
+import { useWrittenEntries } from '../hooks/useWrittenEntries';
 import type { SearchResult } from '../types';
 import { formatShortDate } from '../utils/date';
 import { hasActiveFilters, nameIdsForQuery, type SearchFilters, type SearchHit } from '../services/searchQuery';
@@ -84,7 +85,7 @@ function highlight(text: string, q: string): ReactNode {
 }
 
 export function SearchPanel({ onOpenDate }: SearchPanelProps) {
-  const entries = useChronicleStore((state) => state.entries);
+  const entries = useWrittenEntries();
   const query = useChronicleStore((state) => state.query);
   const setQuery = useChronicleStore((state) => state.setQuery);
   const getAllTags = useChronicleStore((state) => state.getAllTags);

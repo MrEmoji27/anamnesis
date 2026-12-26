@@ -16,6 +16,7 @@ import {
   Sparkles, Wallet, TrendingUp, TrendingDown, Minus,
 } from 'lucide-react';
 import { useChronicleStore } from '../hooks/useChronicleStore';
+import { useWrittenEntries } from '../hooks/useWrittenEntries';
 import { computeInsights, buildTimeline, type TimelineItem, type WordsTrend } from '../services/insights';
 import {
   expenseService, onExpensesChanged, categoryTotals, monthlyTrend,
@@ -132,7 +133,7 @@ function HBar({ name, value, max, display, color, delay }: {
 
 /** Insights body — rendered inside Settings → Insights. */
 export function InsightsPanel({ onSelectDate }: Props) {
-  const entries = useChronicleStore((s) => s.entries);
+  const entries = useWrittenEntries();
   const currentDiaryId = useChronicleStore((s) => s.currentDiaryId);
   const reduceMotion = useReducedMotion() ?? false;
   const today = useMemo(() => toDateKey(new Date()), []);

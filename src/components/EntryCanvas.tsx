@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react';
 import type { Entry, MediaItem } from '../types';
 import { RichEditor } from './RichEditor';
 import { useChronicleStore } from '../hooks/useChronicleStore';
+import { getWrittenEntries } from '../hooks/useWrittenEntries';
 import { DayLinkHover } from './DayLinkHover';
 import { useNamesStore } from '../services/names';
 import { nameUsage } from '../document/linkIndex';
@@ -120,7 +121,7 @@ export function EntryCanvas({
           onOpenMedia={onOpenMedia}
           onEditorReady={setEditor}
           docDate={docKey}
-          hasEntryOn={date => useChronicleStore.getState().entries.some(e => e.date === date && !e.locked)}
+          hasEntryOn={date => getWrittenEntries().some(e => e.date === date && !e.locked)}
           mentionNames={mentionNames}
         />
         <DayLinkHover container={editor?.view.dom ?? null} />

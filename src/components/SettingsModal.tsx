@@ -4,6 +4,7 @@ import { Archive, Bookmark, ChevronDown, Download, FileText, Globe, SlidersHoriz
 import type { ChangeEvent } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useChronicleStore } from '../hooks/useChronicleStore';
+import { useWrittenEntries } from '../hooks/useWrittenEntries';
 import {
   backupUnlockKind,
   buildFullBackup,
@@ -193,7 +194,9 @@ function Toggle({ active, onToggle, label }: { active: boolean; onToggle: () => 
 }
 
 export function SettingsModal({ open, settings, activeTheme, onClose, onChange, onThemeChange, whisperSupported, onStartScreensaver, onOwnLookChanged }: Props) {
+  // Every row, for backups and for deleting. `written` is what people see.
   const entries         = useChronicleStore(s => s.entries);
+  const written         = useWrittenEntries();
   const audioNotes      = useChronicleStore(s => s.audioNotes);
   const currentDiaryId  = useChronicleStore(s => s.currentDiaryId);
   const setSelectedDate = useChronicleStore(s => s.setSelectedDate);
@@ -953,10 +956,10 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
     try {
       if (exportFormat === 'html') {
         const allMedia = await mediaStorage.getAll();
-        reportExport(await exportService.dateRangeAsHTML(entries, exportFrom, exportTo, allMedia, exportPassword || undefined));
+        reportExport(await exportService.dateRangeAsHTML(written, exportFrom, exportTo, allMedia, exportPassword || undefined));
       } else if (exportPassword) {
         const [lo, hi] = exportFrom <= exportTo ? [exportFrom, exportTo] : [exportTo, exportFrom];
-        const filtered = entries.filter(en => en.date >= lo && en.date <= hi);
+        const filtered = written.filter(en => en.date >= lo && en.date <= hi);
         if (!filtered.length) { reportExport(0); return; }
         const md = [...filtered].sort((a, b) => a.date.localeCompare(b.date))
           .map(en => `# ${en.title || 'Untitled'}\n\n**Date:** ${en.date}\n\n---\n\n${en.content}`)
@@ -964,7 +967,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
         await exportService.markdownProtected(md, `anamnesis-${lo}-to-${hi}.md`, exportPassword);
         reportExport(filtered.length);
       } else {
-        reportExport(exportService.dateRangeAsMarkdown(entries, exportFrom, exportTo));
+        reportExport(exportService.dateRangeAsMarkdown(written, exportFrom, exportTo));
       }
     } catch (err) {
       console.error('[anamnesis] range export failed', err);
@@ -980,9 +983,9 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
     try {
       if (exportFormat === 'html') {
         const allMedia = await mediaStorage.getAll();
-        reportExport(await exportService.tagAsHTML(entries, tag, allMedia, exportPassword || undefined));
+        reportExport(await exportService.tagAsHTML(written, tag, allMedia, exportPassword || undefined));
       } else {
-        reportExport(exportService.byTagAsMarkdown(entries, tag));
+        reportExport(exportService.byTagAsMarkdown(written, tag));
       }
     } catch (err) {
       console.error('[anamnesis] tag export failed', err);
@@ -2889,7 +2892,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
           {tab === 'stats' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
               <ActivityHeatmap
-                entries={entries}
+                entries={written}
                 onSelectDate={(date) => {
                   setSelectedDate(date);
                   onClose();
@@ -2914,13 +2917,13 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
               <section className="settings-section">
                 <p className="settings-section-title">Export</p>
                 <div className="settings-data-grid">
-                  <button className="export-btn" type="button" onClick={() => reportExport(exportService.allAsMarkdown(entries))}>
+                  <button className="export-btn" type="button" onClick={() => reportExport(exportService.allAsMarkdown(written))}>
                     <FileText size={13} /> All entries (.md)
                   </button>
-                  <button className="export-btn" type="button" onClick={() => reportExport(exportService.yearAsMarkdown(entries, currentYear))}>
+                  <button className="export-btn" type="button" onClick={() => reportExport(exportService.yearAsMarkdown(written, currentYear))}>
                     <FileText size={13} /> {currentYear} entries (.md)
                   </button>
-                  <button className="export-btn" type="button" onClick={() => reportExport(exportService.bookmarkedAsMarkdown(entries))}>
+                  <button className="export-btn" type="button" onClick={() => reportExport(exportService.bookmarkedAsMarkdown(written))}>
                     <Bookmark size={13} /> Bookmarked (.md)
                   </button>
                   <button className="export-btn" type="button" disabled={dataBusy} onClick={handleZipExport}>
@@ -3219,7 +3222,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                     </button>
                   ) : (
                     <div className="confirm-clear">
-                      <p>Delete all {entries.length} {entries.length === 1 ? 'entry' : 'entries'} and recordings? Cannot be undone.</p>
+                      <p>Delete all {written.length} {written.length === 1 ? 'entry' : 'entries'} and recordings? Cannot be undone.</p>
                       <div className="confirm-clear__actions">
                         <button className="danger-btn" type="button" disabled={dataBusy} onClick={clearAll}>
                           {dataBusy ? 'Deleting…' : 'Yes, delete everything'}

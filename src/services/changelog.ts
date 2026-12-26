@@ -67,6 +67,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Opening Anamnesis while it is already running brings back the window you have, instead of starting a second copy with its own tray icon. Two copies could overwrite each other’s entries',
       'The tray icon now brings back a minimized window too',
       'Kokoro uses the speech engine that ships with the app. It was downloading that part from another company’s server',
+      'A day counts as an entry only when there is something on it. Looking at a page, or writing a line and deleting it, used to leave a blank one in the calendar, the history and your streak. Blank ones you already have are not counted any more',
       'If a transcription model fails to download, trying again now works without a restart',
       'The Mist wallpaper has the colours of your theme. They came out much too dark',
       'The globe had east on the left, and the heartbeat ran backwards',

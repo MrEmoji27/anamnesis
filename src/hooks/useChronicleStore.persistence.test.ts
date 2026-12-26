@@ -56,6 +56,33 @@ beforeEach(() => {
   useChronicleStore.setState({ entries: [], allowEditPastEntries: false });
 });
 
+describe('a day nobody wrote on', () => {
+  const upsert = useChronicleStore.getState().upsertEntry;
+
+  it('does not become an entry because the editor opened it', () => {
+    upsert(today, { content: '<p></p>' });
+    flushEntrySave();
+    expect(useChronicleStore.getState().entries).toEqual([]);
+    expect(saveEntryChange).not.toHaveBeenCalled();
+  });
+
+  it('becomes one with the first letter', () => {
+    upsert(today, { content: '<p>R</p>' });
+    expect(useChronicleStore.getState().entries).toHaveLength(1);
+  });
+
+  it('can still be made on purpose, to hang a photo or a voice note on', () => {
+    upsert(today, { title: '', content: '', tags: [] });
+    expect(useChronicleStore.getState().entries).toHaveLength(1);
+  });
+
+  it('still saves when you delete everything you wrote', () => {
+    upsert(today, { content: '<p>Rain</p>' });
+    upsert(today, { content: '<p></p>' });
+    expect(useChronicleStore.getState().entries[0].content).toBe('<p></p>');
+  });
+});
+
 afterEach(() => {
   vi.useRealTimers();
   flushEntrySave();

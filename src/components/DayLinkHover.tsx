@@ -2,7 +2,7 @@
 // for the editor and the readers alike (delegated on their container).
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useChronicleStore } from '../hooks/useChronicleStore';
+import { useWrittenEntries } from '../hooks/useWrittenEntries';
 import { dayPreview, nameUsage } from '../document/linkIndex';
 import { formatDayLabel } from '../document/dateQuery';
 import { onOpenDayRequest, onOpenNameRequest } from '../document/dayLinkEvents';
@@ -16,7 +16,7 @@ const TARGET = 'day-link[data-date], name-mention[data-name-id]:not(.is-orphan)'
 
 export function DayLinkHover({ container }: { container: HTMLElement | null }) {
   const [shown, setShown] = useState<Shown | null>(null);
-  const entries = useChronicleStore(s => s.entries);
+  const entries = useWrittenEntries();
 
   useEffect(() => {
     if (!container) return;

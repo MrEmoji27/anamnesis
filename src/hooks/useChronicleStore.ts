@@ -8,7 +8,8 @@ import { htmlToText } from '../document/htmlContent';
 import { migrateEntryToHtml as toHtmlEntry, countWordsText } from '../services/entryContent';
 import { applyTagRename, applyTagMerge } from '../services/tagOps';
 import { buildFullBackup } from '../services/backup';
-import { snapshotStorage } from '../services/mediaStorage';
+import { mediaStorage, onMediaChanged, snapshotStorage } from '../services/mediaStorage';
+import { isBlankHtml, writtenEntries } from '../services/blankEntries';
 
 const now = () => new Date().toISOString();
 const uid = () => crypto.randomUUID();
@@ -125,8 +126,11 @@ export function storageBackend(): 'sqlite' | 'localStorage' {
 }
 
 type ChronicleState = {
+  /** Every row, blank ones too. To count or to show days use `useWrittenEntries`. */
   entries: Entry[];
   audioNotes: AudioNote[];
+  /** Entries that have pictures or clips. Null until the media store has answered. */
+  mediaEntryIds: ReadonlySet<string> | null;
   selectedDate: string;
   query: string;
   currentDiaryId: string;
@@ -166,6 +170,7 @@ const initialDiaryId = diaryService.getActiveDiaryId();
 export const useChronicleStore = create<ChronicleState>((set, get) => ({
   entries:              [],
   audioNotes:           [],
+  mediaEntryIds:        null,
   selectedDate:         seedDate,
   query:                '',
   currentDiaryId:       initialDiaryId,
@@ -175,6 +180,7 @@ export const useChronicleStore = create<ChronicleState>((set, get) => ({
 
   initStore: async (diaryId: string) => {
     set({ isLoading: true, loadError: null });
+    watchMedia();
     if (isTauri()) {
       // The SQLite DB can be briefly locked at startup. A transient read error
       // must NEVER present as an empty diary (that looks like data loss) — retry,
@@ -253,6 +259,11 @@ export const useChronicleStore = create<ChronicleState>((set, get) => ({
     const { allowEditPastEntries, currentDiaryId } = get();
     const todayKey = toDateKey(new Date());
     if (!allowEditPastEntries && date !== todayKey) return;
+    // The editor reports its own empty paragraph as an edit when a page opens.
+    // That is not writing, and it used to leave a blank entry on every day you
+    // looked at.
+    const onlyBlankText = Object.keys(patch).length === 1 && patch.content !== undefined && isBlankHtml(patch.content);
+    if (onlyBlankText && !get().entries.some(e => e.date === date)) return;
     const storage = createStorage(currentDiaryId);
     set((state) => {
       const existing   = state.entries.find(e => e.date === date);
@@ -395,7 +406,8 @@ export const useChronicleStore = create<ChronicleState>((set, get) => ({
   getAudioForEntry:    (entryId) => get().audioNotes.filter(n => n.entryId === entryId),
   getOnThisDayEntries: (dateKey) => {
     const monthDay = dateKey.slice(5);
-    return get().entries.filter(e => e.date.slice(5) === monthDay && e.date !== dateKey);
+    const { entries, audioNotes, mediaEntryIds } = get();
+    return writtenEntries(entries, audioNotes, mediaEntryIds).filter(e => e.date.slice(5) === monthDay && e.date !== dateKey);
   },
   getAllTags: () => {
     const set_ = new Set<string>();
@@ -421,3 +433,23 @@ export const useChronicleStore = create<ChronicleState>((set, get) => ({
     return changed;
   },
 }));
+
+/** Keeps `mediaEntryIds` true. Several writes in a row ask once. */
+let mediaWatched = false;
+function watchMedia(): void {
+  if (mediaWatched || typeof window === 'undefined' || typeof indexedDB === 'undefined') return;
+  mediaWatched = true;
+  let asked = false;
+  const ask = () => {
+    if (asked) return;
+    asked = true;
+    setTimeout(() => {
+      asked = false;
+      mediaStorage.entryIds()
+        .then(ids => useChronicleStore.setState({ mediaEntryIds: ids }))
+        .catch(err => console.error('[anamnesis] could not list which entries have media', err));
+    }, 30);
+  };
+  onMediaChanged(ask);
+  ask();
+}

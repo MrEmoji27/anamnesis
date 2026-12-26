@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useChronicleStore } from '../hooks/useChronicleStore';
+import { useWrittenEntries } from '../hooks/useWrittenEntries';
 import { htmlToText } from '../document/htmlContent';
 
 type OnThisDayProps = {
@@ -9,9 +10,10 @@ type OnThisDayProps = {
 
 export function OnThisDay({ selectedDate, onOpenDate }: OnThisDayProps) {
   const getOnThisDayEntries = useChronicleStore((state) => state.getOnThisDayEntries);
+  const written = useWrittenEntries();
   const memories = useMemo(
     () => getOnThisDayEntries(selectedDate),
-    [getOnThisDayEntries, selectedDate],
+    [getOnThisDayEntries, selectedDate, written],
   );
 
   if (memories.length === 0) return null;

@@ -62,11 +62,22 @@ function tx<T>(db: IDBDatabase, mode: IDBTransactionMode, fn: (s: IDBObjectStore
       if (!settled) {
         settled = true;
         resolve(result);
+        if (mode === 'readwrite' && t.objectStoreNames.contains(STORE)) announceMediaChange();
       }
     };
     t.onerror = () => fail(t.error);
     t.onabort = () => fail(t.error ?? new Error('IndexedDB transaction aborted'));
   });
+}
+
+const MEDIA_CHANGED_EVENT = 'anamnesis:media-changed';
+function announceMediaChange(): void {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(MEDIA_CHANGED_EVENT));
+}
+/** Called after a picture or clip is stored, changed or deleted. */
+export function onMediaChanged(handler: () => void): () => void {
+  window.addEventListener(MEDIA_CHANGED_EVENT, handler);
+  return () => window.removeEventListener(MEDIA_CHANGED_EVENT, handler);
 }
 
 // ── v0.7.7 — Blob-backed media ───────────────────────────────────────────────
@@ -128,6 +139,23 @@ async function toPortable(item: MediaItem): Promise<MediaItem> {
 }
 
 export const mediaStorage = {
+  /** Which entries have pictures or clips. Reads the index only, no blobs. */
+  async entryIds(): Promise<Set<string>> {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const ids = new Set<string>();
+      const req = db.transaction(STORE, 'readonly').objectStore(STORE).index('entryId')
+        .openKeyCursor(null, 'nextunique');
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor) { resolve(ids); return; }
+        ids.add(String(cursor.key));
+        cursor.continue();
+      };
+      req.onerror = () => reject(req.error);
+    });
+  },
+
   /** Display read: object URLs for blob-backed records (memory-cheap), data: URLs
    *  for legacy records. Caller revokes blob: URLs when the entry closes. */
   async getForEntry(entryId: string): Promise<MediaItem[]> {

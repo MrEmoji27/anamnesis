@@ -30,6 +30,7 @@ import { useDiaryTodos } from './hooks/useDiaryTodos';
 import { reminderDates } from './services/dayReminders';
 import { PeoplePlaces } from './components/PeoplePlaces';
 import { useChronicleStore } from './hooks/useChronicleStore';
+import { useWrittenEntries } from './hooks/useWrittenEntries';
 import { diaryService } from './services/diaryService';
 import { applyResolvedLook, writeAppearance } from './services/diaryLooks';
 import { LOOK_FIELDS } from './services/looks';
@@ -762,7 +763,8 @@ export function App() {
   // Date sets keyed by a primitive string so their IDENTITY only changes when
   // the dates actually change — entries change every keystroke, but dates
   // don't, so the memoized CalendarMonth skips re-rendering while typing.
-  const entryDatesKey = useMemo(() => entries.map(e => e.date).sort().join('|'), [entries]);
+  const written = useWrittenEntries();
+  const entryDatesKey = useMemo(() => written.map(e => e.date).sort().join('|'), [written]);
   const entryDates = useMemo(
     () => new Set(entryDatesKey ? entryDatesKey.split('|') : []),
     [entryDatesKey],
@@ -786,8 +788,8 @@ export function App() {
   // rather than a single "something happened" dot. Keyed on the same principle
   // as the sets above: the value only changes when a day's total does.
   const dayWeightsKey = useMemo(
-    () => entries.map(e => `${e.date}:${e.wordCount ?? 0}`).sort().join('|'),
-    [entries],
+    () => written.map(e => `${e.date}:${e.wordCount ?? 0}`).sort().join('|'),
+    [written],
   );
   const dayWeights = useMemo(() => {
     const map = new Map<string, number>();
@@ -941,7 +943,7 @@ export function App() {
 
       {readerOpen && (
         <ReaderShell
-          entries={entries}
+          entries={written}
           todayKey={todayKey}
           openDate={selectedDate}
           modeId={settings.readingMode}
