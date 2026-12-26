@@ -3,7 +3,7 @@
 export const REPO_URL = 'https://github.com/MrEmoji27/anamnesis';
 
 /** Where people can chip in. While it is empty there is no button. */
-export const SUPPORT_URL: string = '';
+export const SUPPORT_URL: string = 'https://buymeacoffee.com/zemo_127';
 
 export async function openOutside(url: string): Promise<void> {
   if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {

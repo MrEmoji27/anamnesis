@@ -10,6 +10,15 @@ One page per day. You write on it. It saves to a SQLite file on your own disk.
 There is no account. There is no server. Pull the network cable out and it
 still works.
 
+## Get it
+
+Windows 10 or 11: take the installer from the
+[latest release](https://github.com/MrEmoji27/anamnesis/releases/latest) and run
+it. It is not signed, so SmartScreen will warn you: More info, Run anyway. Or
+trust nobody and [build it yourself](#run-it).
+
+It is free. All of it. There is no paid version hiding behind it.
+
 ## What it does
 
 **Write.** A real editor: headings, tables, tasks, callouts, code, footnotes.
@@ -66,8 +75,6 @@ schedule if you turn that on.
 | Linux | Builds in Docker, `.deb` and `.AppImage`. Less tested |
 | macOS | Never built. The script is there. Try it and say what broke |
 
-Installers are not signed. Windows SmartScreen will warn you.
-
 ## Run it
 
 You need [Node](https://nodejs.org) 22.18 or newer, [Rust](https://rustup.rs),
@@ -101,6 +108,14 @@ decent, see [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 Never change `com.mydd.diary` in `tauri.conf.json`. That string is the path to
 every user's diary.
+
+## Buy me a coffee
+
+I make this and give it away. If it is useful to you,
+[buy me a coffee](https://buymeacoffee.com/zemo_127). You get nothing extra for
+it. No badge, no secret feature. I get time to build the next thing.
+
+No money? Report a bug. That is worth a coffee too.
 
 ## License
 
