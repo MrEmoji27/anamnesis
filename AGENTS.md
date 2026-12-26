@@ -134,7 +134,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
   - `validate_diary_id`, `validate_video_filename`, `validate_copy_filename`, `video_dir_path`, `VideoFileInfo`: video path rules.
   - `video_dir`, `video_write`, `video_read`, `video_list`, `video_delete`, `video_rename`, `video_delete_dir`, `video_copy_out`, `video_delete_copy`: video files on disk.
   - `Renderer`, `decide_renderer`, `library_on_path`, `render_marker`, `soften_webkit_rendering`: Linux GL fallback.
-  - `TRAY_OPEN_ID`, `TRAY_QUIT_ID`, `show_main_window`, `run`: tray, plugins, the `generate_handler!` list.
+  - `TRAY_OPEN_ID`, `TRAY_QUIT_ID`, `show_main_window`, `run`: tray, the single-instance guard, plugins, the `generate_handler!` list.
   - `render_tests`, `video_path_tests`, `tray_tests`: Rust tests.
 
 ### src/ top level
@@ -408,6 +408,8 @@ Data
 - Day links and name mentions store ids. Labels are filled in at read time (`withCurrentNames`). Exports must do the same.
 - Names are sealed with the diary. A locked diary's names are not read (`names.locked.test.ts`).
 - Reminders for a day sit with the planner, unencrypted. The storage panel says so.
+- Two copies of the app over one database lose entries: `writeEntriesFull` deletes rows the stale copy never loaded. `tauri_plugin_single_instance` in `run` stops it. Keep it the first plugin.
+- The guard goes by `identifier`. Quit the installed app before `npm run desktop`, or the dev window hands over to it and exits.
 
 UI
 - A hook below `if (!open) return null` crashes the modal on open. `DiaryManager` shipped that way once.

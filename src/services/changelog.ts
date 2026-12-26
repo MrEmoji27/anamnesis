@@ -51,9 +51,6 @@ export function groupedChangelog(): ChangelogSeries[] {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '0.9.1',
-    removed: [
-      'Trials and activation keys. Anamnesis is open source now',
-    ],
     added: [
       'Type @ and a name, like Mom or Lisbon, to mention a person, a place or a topic. A new name is added the first time you use it',
       'Pointing at a name shows how many days mention it and when last; opening it lists every one of those days, by year and month',
@@ -66,6 +63,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'A day with a reminder waiting has a folded corner in the calendar',
     ],
     changed: [
+      'Anamnesis is open source now',
       'A new image goes beside the line you are writing. On an empty line, or when you add several at once, each one stands on its own line instead',
       'A new image no longer shows its file name as a caption. Add one yourself when you want it',
       'The controls on an image stay in one row, so they no longer cover a small picture',
@@ -74,6 +72,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Several images placed on the same side now sit one under the other, not side by side in a staircase',
       'A long entry, or a tall image, no longer runs on underneath the media strip. The page scrolls and the strip follows the writing',
       'In the @ menu, a pointer left resting where the menu opens no longer changes which row Enter picks',
+      'Opening Anamnesis while it is already running brings back the window you have, instead of starting a second copy with its own tray icon. Two copies could overwrite each other’s entries',
+      'The tray icon now brings back a minimized window too',
     ],
   },
   {
@@ -176,10 +176,6 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '0.8.6',
     added: [
-      'When a trial or an alpha ends, you can still save everything you have written. Choose a folder and every diary is written out, one file each',
-      'A locked diary can be opened at that point with its password or its recovery key, so its pictures travel too',
-      'A note in the last week of a trial, saying when it ends and that you can save a copy at any time',
-      'A Send feedback button that writes to zemo@tuta.com with the build already filled in. Honest opinions welcome, blunt ones more so',
       'A diary can have a look of its own. Give one its own wallpaper, theme and fonts and the others keep the shared one',
       'The Appearance panel says which look you are editing -- this diary, or all of them -- so a wallpaper change never surprises you in a diary you were not looking at',
     ],
@@ -361,7 +357,6 @@ export const CHANGELOG: ChangelogEntry[] = [
     changed: [
       'Media row thumbnails now resize with the window (96–140px fluid grid)',
       'The Settings window grows with large screens (up to ~1100px) and charts stretch to use it',
-      'Alpha builds now provide a 30-day evaluation window; the release remains 0.7.9',
       'Voice generation now uses several CPU cores when available, making speech noticeably faster',
       'Read aloud preloads downloaded Kokoro models in the background and starts with a short first phrase for faster response',
       'TTS Compute Budget control: use a safe 4-thread cap by default, or unlock an exact per-device thread budget',

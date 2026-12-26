@@ -532,10 +532,12 @@ pub const TRAY_QUIT_ID: &str = "tray-quit";
 /// Bring the main window back and put it in front.
 ///
 /// `show` alone restores it behind whatever the user is doing on Windows,
-/// which reads as the tray icon not working.
+/// which reads as the tray icon not working. And `set_focus` does nothing to a
+/// minimized window, so it has to be restored first.
 fn show_main_window(app: &tauri::AppHandle) {
     if let Some(win) = app.get_webview_window("main") {
         let _ = win.show();
+        let _ = win.unminimize();
         let _ = win.set_focus();
     }
 }
@@ -545,6 +547,14 @@ pub fn run() {
     soften_webkit_rendering();
 
     tauri::Builder::default()
+        // One copy at a time. Two copies means two tray icons, and worse, two
+        // sets of entries in memory over one database: a bulk write from the
+        // stale copy deletes the rows it never knew about. Opening the app
+        // again brings back the copy already running. This has to be the first
+        // plugin, so a second copy exits before it touches anything.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_main_window(app);
+        }))
         .plugin(tauri_plugin_sql::Builder::default().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
@@ -662,7 +672,7 @@ mod video_path_tests {
             "anamnesis_2026-09-02_143207.webm/../../boot.ini",
             "sub/anamnesis_2026-09-02_143207.webm",
             "sub\\anamnesis_2026-09-02_143207.webm",
-            "license.json",
+            "anamnesis.db",
             "anamnesis_2026-09-02_143207.exe",
             "",
         ] {
