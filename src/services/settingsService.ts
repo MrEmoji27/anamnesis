@@ -127,12 +127,13 @@ export type Settings = {
   globalTags: string[];
   hasCompletedOnboarding: boolean;
   // v0.5.8 TTS & Whisper Extensions
-  ttsEngine: 'kokoro' | 'kitten' | 'system';
+  ttsEngine: 'kokoro' | 'supertonic' | 'kitten' | 'system';
   ttsResourceProfile: TtsResourceProfile;
   ttsResourceUnlocked: boolean;
   ttsMaxThreads: number;
   kokoroVoice: string;
   kittenVoice: string;
+  supertonicVoice: string;
   ttsVoiceURI: string;
   ttsRate: number;
   ttsPitch: number;
@@ -310,6 +311,7 @@ export const DEFAULTS: Settings = {
   ttsMaxThreads: 4,
   kokoroVoice: 'af_heart',
   kittenVoice: 'Leo',
+  supertonicVoice: 'F1',
   ttsVoiceURI: '',
   ttsRate: 1.0,
   ttsPitch: 1.0,

@@ -116,7 +116,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
 - `linux-bundle.sh`: runs inside the Docker image, copies bundles out with clear names.
 - `fit-check.mjs`: every surface at many viewports, finds overflow. Seeds state on purpose.
 - `reach-check.mjs`: finds controls you cannot scroll to. Default URL is the preview server on 4173, so `dist/`. Takes `--url` too.
-- `speech-check.mjs`: Kokoro and Kitten speak, Whisper listens, for real. Fails on any host but Hugging Face. Runs on `dist/`.
+- `speech-check.mjs`: every voice speaks, a transcription model listens, for real. Fails on any host but Hugging Face. Runs on `dist/`. `--all` runs every transcription model.
 - `theme-audit.mjs`: contrast for every theme and look.
 - `reader-perf.mjs`: scroll cost of the reader over a blurred wallpaper.
 - `perf-baseline.mjs`: load and search timings for a diary of N entries.
@@ -167,7 +167,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
   - Derived data: `selectedEntry`, `entryDates`, `audioNoteDates`, `dayWeights`, `activeYears`, `reminderDays`, `canEditSelectedDate`.
   - `openDate`, `onOpenDayRequest` and `onOpenNameRequest` subscribers, `shiftMonth`, mode shortcuts.
   - Early returns (load error, lock screen), then the JSX: sidebar, editor pane, audio pane, modals, `ReminderToasts`.
-- `vendor.d.ts`, `vite-env.d.ts`, `types/kitten-ort.d.ts`: type declarations only.
+- `vendor.d.ts`, `vite-env.d.ts`, `types/onnxruntime-web.d.ts`: type declarations only.
 - `types/index.ts`: the data shapes. `Entry`, `AudioNote`, `MediaItem`, `Diary`, `Todo` (`TodoKind` includes `'reminder'`), `Expense`, `ExpenseBudget`, `RecurringExpense`, `DiaryName`, `StorageSnapshot`.
 - `test/setup.ts`: storage shim for Vitest.
 - `assets/lottie/*.json`: the small animations `LottieCue` plays.
@@ -283,7 +283,9 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
 
 ### src/services/ speech
 
-- `kokoroTts.ts` and `kokoroTts.worker.ts`: Kokoro read aloud. `alternativeTts.ts` and `alternativeTts.worker.ts`: Kitten.
+- `speechModels.ts`: the list of models you can download, and what each needs. `TRANSCRIPTION_MODELS`, `SUPERTONIC`, `isModelCached`.
+- `speechText.ts`: cutting text for a voice and sound for Moonshine. `splitIntoChunks`, `splitAtQuiet`.
+- `kokoroTts.ts` and `kokoroTts.worker.ts`: Kokoro read aloud. `alternativeTts.ts` and `alternativeTts.worker.ts`: Kitten and Supertonic.
 - `browserSpeech.ts`: the system voice. `ttsResources.ts`: thread caps for ONNX under WebView2.
 
 ### src/audio/
@@ -292,7 +294,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
   - Guards: `isCurrentTranscriptionMessage`, `isCurrentRecordingStart`, `isCurrentTranscriptionRequest`, `decodeAudioDataAndClose`.
   - Text helpers: `formatTimer`, `mapLocaleToWhisperLanguage`, `getSpeechRecClass`, `appendTranscript`.
   - `AudioPanel`: analysers (`startPlaybackAnalyser`, `startAnalyser`), `startRecording`, `stopRecording`, `transcribeAudioBlob`, `reTranscribe`, note actions, `togglePlayback`, `playFromTimestamp`, then the JSX.
-- `transcription.worker.ts`: Whisper in a Worker.
+- `transcription.worker.ts`: Whisper and Moonshine in a Worker. `whisperLanguage.ts`: which language it heard.
 - `Visualizer.tsx`, `Waveform.tsx`, `visualizerModes.ts`, `themeColors.ts`: the visualiser and its colours.
 - `VoiceFocusCanvas.tsx`: voice focus mode.
 
@@ -369,6 +371,7 @@ Modals and panels
 - New table or column: append a migration in `src/database/migrations.ts`, add the SQL in `src/services/db.ts`, cover it in `migrations.test.ts`. If it holds words, seal it like `nameRows.ts` does.
 - New app-wide event: copy the pattern in `src/document/dayLinkEvents.ts` (`requestOpenDay` and `onOpenDayRequest`) and subscribe in `App.tsx`.
 - New editor node or mark: a file in `src/components/extensions/`, register it in `RichEditor.tsx`, allow its tags in `src/utils/sanitizeHtml.ts`, handle it in `src/document/htmlContent.ts` for text and export, and check it in the readers (`src/reader/EntryProse.tsx`; links go through `displayLinks` in `src/document/dayLinkEvents.ts`).
+- New transcription model: a row in `TRANSCRIPTION_MODELS` in `src/services/speechModels.ts`. Pin the commit unless the repo is Xenova or onnx-community. Then `npm run test:speech -- --all`. It must beat real time on one thread or it is useless in WebView2.
 - New slash command: add to `SLASH_COMMANDS` in `src/components/SlashMenu.tsx`.
 - New theme: add to `THEMES` in `src/services/themeService.ts` and its tokens in the theme blocks of `src/styles.css`. Run `npm run test:themes`.
 - New wallpaper preset: add to `BG_PRESETS` in `src/services/backgroundService.ts`.

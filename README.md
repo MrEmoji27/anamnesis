@@ -16,8 +16,9 @@ still works.
 Paste a picture and it sits in the text. Type `/` for blocks. Type `@yesterday`
 to link a day. Type `@Mom` to mention a person, then see every day they are in.
 
-**Speak.** Record voice notes. Whisper turns them into text on your CPU.
-Kokoro or Kitten reads your entries back to you. Also on your CPU.
+**Speak.** Record voice notes. Whisper or Moonshine turns them into text.
+Supertonic, Kokoro or Kitten reads your entries back to you, in 31 languages.
+All of it on your CPU. Pick a model in Settings, Voice, and download it once.
 
 **Read.** A full window reader: one page, one long scroll, or an open book.
 
@@ -40,7 +41,7 @@ Do not trust adjectives. Here is what the code does.
 - Transcription uses Whisper, on your machine, unless you switch it to the
   system engine. The system engine and the system voices are not mine. They
   belong to your OS or its browser engine, and those may send sound or text to
-  a server. If that matters to you, stay on Whisper, Kokoro and Kitten.
+  a server. If that matters to you, stay on the models you download.
 - A diary **with a password** is sealed. Text, titles, tags, transcripts, names
   and pictures. AES-256-GCM. The key is wrapped with PBKDF2-SHA256, 310,000
   rounds.

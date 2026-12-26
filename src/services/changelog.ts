@@ -51,6 +51,11 @@ export function groupedChangelog(): ChangelogSeries[] {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '0.9.2',
+    added: [
+      'Supertonic, a new voice for reading aloud. It speaks 31 languages, works out which one by itself, and keeps up on slower computers',
+      'Three more transcription models to download: Moonshine, which is more than twice as fast in English, Whisper Small English, which is the most accurate, and one that writes Hindi and Hinglish in English letters',
+      'Each transcription model says how big it is and when to pick it',
+    ],
     changed: [
       'Anamnesis is open source now',
       'The app takes less space on disk',
@@ -61,6 +66,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       'The tray icon now brings back a minimized window too',
       'Kokoro uses the speech engine that ships with the app. It was downloading that part from another company’s server',
       'If a transcription model fails to download, trying again now works without a restart',
+      'Downloading an English-only transcription model downloads that model. It was fetching the multilingual Whisper Tiny instead',
+      'Deleting the multilingual Whisper Tiny, Base or Small leaves the English one alone',
     ],
   },
   {

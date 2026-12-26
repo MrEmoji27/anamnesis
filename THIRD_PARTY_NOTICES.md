@@ -24,5 +24,16 @@ eSpeak NG is why a permissive license was never a clean choice for this app.
 
 ## Downloaded at run time, not shipped
 
-The Whisper, Kokoro and Kitten models come from Hugging Face when you ask for
-them. Each has its own license on its own page.
+These come from Hugging Face when you ask for them, and not before.
+
+| Model | Does | License |
+|---|---|---|
+| Whisper, OpenAI | Transcription | Apache-2.0 |
+| Whisper Hindi2Hinglish Swift, Oriserve | Transcription, Hinglish | Apache-2.0 |
+| Moonshine, Useful Sensors | Transcription, English | MIT |
+| Kokoro 82M, hexgrad | Voice, English | Apache-2.0 |
+| Kitten TTS Nano, KittenML | Voice, English | Apache-2.0 |
+| Supertonic 3, Supertone | Voice, 31 languages | OpenRAIL-M |
+
+OpenRAIL-M is free to use, also for money, but it lists harmful uses it forbids.
+That makes the weights not open source in the strict sense. The app is.

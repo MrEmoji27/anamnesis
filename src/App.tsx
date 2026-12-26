@@ -460,11 +460,11 @@ export function App() {
       return;
     }
 
-    if (settings.ttsEngine === 'kitten') {
+    if (settings.ttsEngine === 'kitten' || settings.ttsEngine === 'supertonic') {
       setIsSpeaking(true);
       setTtsError(null);
       void speakWithAlternative(settings.ttsEngine, text, {
-        voice: settings.kittenVoice,
+        voice: settings.ttsEngine === 'kitten' ? settings.kittenVoice : settings.supertonicVoice,
         speed: settings.ttsRate,
         volume: settings.ttsVolume,
         resourceConfig: {

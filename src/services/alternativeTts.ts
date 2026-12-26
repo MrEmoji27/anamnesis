@@ -1,6 +1,7 @@
+import { SUPERTONIC, isModelUrl } from './speechModels';
 import { isRecoverableWorkerError, type TtsResourceConfig } from './ttsResources';
 
-export type AlternativeTtsEngine = 'kitten';
+export type AlternativeTtsEngine = 'kitten' | 'supertonic';
 
 export const KITTEN_VOICE_OPTIONS = [
   'Bella', 'Jasper', 'Luna', 'Bruno', 'Rosie', 'Hugo', 'Kiki', 'Leo',
@@ -28,6 +29,7 @@ type Session = {
 
 const CACHE_NAMES: Record<AlternativeTtsEngine, string> = {
   kitten: 'kitten-tts',
+  supertonic: 'transformers-cache',
 };
 
 // A cache with only some files present (an interrupted download) must NOT
@@ -35,7 +37,15 @@ const CACHE_NAMES: Record<AlternativeTtsEngine, string> = {
 const COMPLETE_CACHE_FRAGMENTS: Record<AlternativeTtsEngine, string[]> = {
   // config + voices + the model itself
   kitten: ['config.json', 'voices.npz', '.onnx'],
+  supertonic: ['text_encoder', 'latent_denoiser', 'voice_decoder', 'f1.bin'],
 };
+
+/** An engine's own files. Supertonic shares its cache with Whisper and Kokoro. */
+async function cachedKeys(engine: AlternativeTtsEngine): Promise<{ cache: Cache; keys: readonly Request[] }> {
+  const cache = await caches.open(CACHE_NAMES[engine]);
+  const keys = await cache.keys();
+  return { cache, keys: engine === 'supertonic' ? keys.filter(key => isModelUrl(SUPERTONIC.id, key.url)) : keys };
+}
 
 function cacheUrlsComplete(engine: AlternativeTtsEngine, urls: string[]): boolean {
   const needles = COMPLETE_CACHE_FRAGMENTS[engine];
@@ -45,8 +55,7 @@ function cacheUrlsComplete(engine: AlternativeTtsEngine, urls: string[]): boolea
 async function purgeIncompleteCache(engine: AlternativeTtsEngine): Promise<void> {
   if (!('caches' in window)) return;
   try {
-    const cache = await caches.open(CACHE_NAMES[engine]);
-    const keys = await cache.keys();
+    const { cache, keys } = await cachedKeys(engine);
     if (!keys.length) return;
     const urls = keys.map(k => k.url);
     if (!cacheUrlsComplete(engine, urls)) {
@@ -176,8 +185,7 @@ function terminateWorker(): void {
 
 export async function getAlternativeModelStatus(engine: AlternativeTtsEngine): Promise<{ cached: boolean; files: number }> {
   if (!('caches' in window)) return { cached: false, files: 0 };
-  const cache = await caches.open(CACHE_NAMES[engine]);
-  const keys = await cache.keys();
+  const { keys } = await cachedKeys(engine);
   const complete = keys.length > 0 && cacheUrlsComplete(engine, keys.map(key => key.url));
   return { cached: complete, files: keys.length };
 }
@@ -208,7 +216,9 @@ export async function downloadAlternativeModel(engine: AlternativeTtsEngine, onP
 export async function deleteAlternativeModel(engine: AlternativeTtsEngine): Promise<void> {
   stopAlternativeTts();
   terminateWorker();
-  if ('caches' in window) await caches.delete(CACHE_NAMES[engine]);
+  if (!('caches' in window)) return;
+  const { cache, keys } = await cachedKeys(engine);
+  await Promise.all(keys.map(key => cache.delete(key)));
 }
 
 export function stopAlternativeTts(): void {

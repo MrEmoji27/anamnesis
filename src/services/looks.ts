@@ -70,7 +70,7 @@ export const NOT_A_LOOK = [
   'fullscreen',
   'allowEditPastEntries', 'firstDayOfWeek', 'transcriptionBackend', 'zenMode',
   'globalTags', 'hasCompletedOnboarding', 'ttsEngine', 'ttsResourceProfile',
-  'ttsResourceUnlocked', 'ttsMaxThreads', 'kokoroVoice', 'kittenVoice',
+  'ttsResourceUnlocked', 'ttsMaxThreads', 'kokoroVoice', 'kittenVoice', 'supertonicVoice',
   'ttsVoiceURI', 'ttsRate', 'ttsPitch', 'ttsVolume', 'transcriptionModel',
   'transcriptionTask', 'transcriptionResourceProfile',
   'transcriptionResourceUnlocked', 'transcriptionMaxThreads', 'micDeviceId',

@@ -91,6 +91,13 @@ import {
   stopAlternativeTts,
   type AlternativeTtsEngine,
 } from '../services/alternativeTts';
+import {
+  SUPERTONIC_VOICE_OPTIONS,
+  TRANSCRIPTION_MODELS,
+  isModelCached,
+  isModelUrl,
+  transcriptionModel,
+} from '../services/speechModels';
 import { runtimeSupportsWasmThreads } from '../services/ttsResources';
 
 type Tab = 'appearance' | 'editor' | 'voice' | 'api' | 'tags' | 'stats' | 'insights' | 'data' | 'security' | 'about';
@@ -109,6 +116,14 @@ type Props = {
    *  app can reapply whichever look is now in force. */
   onOwnLookChanged?: () => void;
 };
+
+/** Which setting holds the chosen voice, for each engine. */
+const VOICE_SETTING = {
+  kokoro: 'kokoroVoice',
+  kitten: 'kittenVoice',
+  supertonic: 'supertonicVoice',
+  system: 'ttsVoiceURI',
+} as const;
 
 const TAB_LABELS: { id: Tab; label: string }[] = [
   { id: 'appearance', label: 'Appearance' },
@@ -376,19 +391,12 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
   const [kokoroError, setKokoroError] = useState<string | null>(null);
   const [alternativeStatus, setAlternativeStatus] = useState<Record<AlternativeTtsEngine, { cached: boolean; files: number }>>({
     kitten: { cached: false, files: 0 },
+    supertonic: { cached: false, files: 0 },
   });
   const [alternativeBusy, setAlternativeBusy] = useState(false);
   const [alternativeProgress, setAlternativeProgress] = useState<number | null>(null);
   const [alternativeError, setAlternativeError] = useState<string | null>(null);
   
-  const WHISPER_MODELS = [
-    { id: 'Xenova/whisper-tiny.en', label: 'English Tiny (~41MB, lightest)', size: '41MB' },
-    { id: 'Xenova/whisper-base.en', label: 'English Base (~77MB, best English balance)', size: '77MB' },
-    { id: 'Xenova/whisper-tiny', label: 'Multilingual Tiny (~41MB, light)', size: '41MB' },
-    { id: 'Xenova/whisper-base', label: 'Multilingual Base (~77MB, recommended)', size: '77MB' },
-    { id: 'Xenova/whisper-small', label: 'Legacy Small (~249MB, slow)', size: '249MB' },
-  ];
-
   const scanCache = async () => {
     try {
       if (!('caches' in window)) return;
@@ -396,8 +404,8 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
       const keys = await cache.keys();
       const urls = keys.map(k => k.url);
       const status: Record<string, boolean> = {};
-      for (const m of WHISPER_MODELS) {
-        status[m.id] = urls.some(url => url.includes(m.id) && url.includes('.onnx'));
+      for (const m of TRANSCRIPTION_MODELS) {
+        status[m.id] = isModelCached(m.id, urls);
       }
       setCachedModels(status);
     } catch (err) {
@@ -455,7 +463,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
       const cache = await caches.open('transformers-cache');
       const keys = await cache.keys();
       for (const key of keys) {
-        if (key.url.includes(modelId)) {
+        if (isModelUrl(modelId, key.url)) {
           await cache.delete(key);
         }
       }
@@ -565,6 +573,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
       scanCache();
       void scanKokoroModel();
       void scanAlternativeModel('kitten');
+      void scanAlternativeModel('supertonic');
       void enumMicDevices();
     }
   }, [tab, open]);
@@ -700,10 +709,10 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
       return;
     }
 
-    if (settings.ttsEngine === 'kitten') {
+    if (settings.ttsEngine === 'kitten' || settings.ttsEngine === 'supertonic') {
       setIsPlayingSample(true);
       void speakWithAlternative(settings.ttsEngine, 'Hello! This is a preview of your local text-to-speech voice.', {
-        voice: settings.kittenVoice,
+        voice: settings.ttsEngine === 'kitten' ? settings.kittenVoice : settings.supertonicVoice,
         speed: settings.ttsRate,
         volume: settings.ttsVolume,
         resourceConfig: {
@@ -2226,8 +2235,9 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                     onChange={e => onChange({ ttsEngine: e.target.value as Settings['ttsEngine'] })}
                     aria-label="Text-to-speech engine"
                     >
-                      <option value="kokoro">Kokoro (local AI)</option>
-                      <option value="kitten">Kitten Nano 15M (local AI)</option>
+                      <option value="supertonic">Supertonic 3 (31 languages, fastest)</option>
+                      <option value="kokoro">Kokoro (English)</option>
+                      <option value="kitten">Kitten Nano (English, smallest)</option>
                       <option value="system">System voice</option>
                    </select>
                  </div>
@@ -2311,12 +2321,12 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                  <div className="settings-row">
                   <div className="settings-row__label">
                     <span>Voice Profile</span>
-                    <small>{settings.ttsEngine === 'kokoro' ? 'Kokoro voice' : settings.ttsEngine === 'kitten' ? 'Kitten voice' : 'System synthesized voice'}</small>
+                    <small>{{ kokoro: 'Kokoro voice', kitten: 'Kitten voice', supertonic: 'Speaks the language it is given', system: 'System synthesized voice' }[settings.ttsEngine]}</small>
                   </div>
                   <select
                     className="settings-select"
-                    value={settings.ttsEngine === 'kokoro' ? settings.kokoroVoice : settings.ttsEngine === 'kitten' ? settings.kittenVoice : settings.ttsVoiceURI}
-                    onChange={e => onChange(settings.ttsEngine === 'kokoro' ? { kokoroVoice: e.target.value } : settings.ttsEngine === 'kitten' ? { kittenVoice: e.target.value } : { ttsVoiceURI: e.target.value })}
+                    value={settings[VOICE_SETTING[settings.ttsEngine]]}
+                    onChange={e => onChange({ [VOICE_SETTING[settings.ttsEngine]]: e.target.value })}
                     aria-label="Speech synthesis voice"
                     style={{ maxWidth: '220px' }}
                   >
@@ -2324,6 +2334,8 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                       KOKORO_VOICE_OPTIONS.map(v => <option key={v.id} value={v.id}>{v.label}</option>)
                     ) : settings.ttsEngine === 'kitten' ? (
                       KITTEN_VOICE_OPTIONS.map(v => <option key={v} value={v}>{v}</option>)
+                    ) : settings.ttsEngine === 'supertonic' ? (
+                      SUPERTONIC_VOICE_OPTIONS.map(v => <option key={v.id} value={v.id}>{v.label}</option>)
                     ) : (
                       <>
                         <option value="">Default System Voice</option>
@@ -2349,6 +2361,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                     step="0.1"
                     value={settings.ttsRate ?? 1.0}
                     onChange={e => onChange({ ttsRate: parseFloat(e.target.value) })}
+                    aria-label="Speech speed"
                     className="settings-range"
                   />
                 </div>
@@ -2366,6 +2379,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                     step="0.1"
                     value={settings.ttsPitch ?? 1.0}
                     onChange={e => onChange({ ttsPitch: parseFloat(e.target.value) })}
+                    aria-label="Speech pitch"
                     className="settings-range"
                   />
                 </div>
@@ -2383,6 +2397,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                     step="0.1"
                     value={settings.ttsVolume ?? 1.0}
                     onChange={e => onChange({ ttsVolume: parseFloat(e.target.value) })}
+                    aria-label="Speech volume"
                     className="settings-range"
                   />
                 </div>
@@ -2434,10 +2449,10 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                     {kokoroError && <p style={{ margin: '8px 0 0', color: 'var(--danger-text)', fontSize: 10 }}>{kokoroError}</p>}
                   </div>
                 )}
-                {settings.ttsEngine === 'kitten' && (() => {
-                  const engine = settings.ttsEngine as AlternativeTtsEngine;
+                {(settings.ttsEngine === 'kitten' || settings.ttsEngine === 'supertonic') && (() => {
+                  const engine: AlternativeTtsEngine = settings.ttsEngine;
                   const status = alternativeStatus[engine];
-                  const label = 'Kitten Nano 15M';
+                  const label = engine === 'kitten' ? 'Kitten Nano' : 'Supertonic 3 (206 MB)';
                   return (
                     <div style={{ marginTop: 14, background: 'var(--paper-lift)', padding: 12, borderRadius: 6, border: '1px solid var(--border)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -2471,23 +2486,23 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                 })()}
               </div>
 
-              {/* Local Whisper AI Configuration */}
+              {/* Local transcription */}
               {whisperSupported && settings.transcriptionBackend === 'whisper' && (
                 <div style={{ marginTop: 20, borderTop: '1px solid var(--border)', paddingTop: 16 }}>
-                  <p className="settings-section-title" style={{ fontSize: 12, textTransform: 'uppercase', color: 'var(--accent)', fontWeight: 600, letterSpacing: '0.05em', marginBottom: 16 }}>Local Whisper AI</p>
+                  <p className="settings-section-title" style={{ fontSize: 12, textTransform: 'uppercase', color: 'var(--accent)', fontWeight: 600, letterSpacing: '0.05em', marginBottom: 16 }}>Transcription model</p>
 
                   <div className="settings-row">
                     <div className="settings-row__label">
-                      <span>Model Size</span>
-                      <small>Larger models improve accuracy but take more space</small>
+                      <span>Model</span>
+                      <small>{transcriptionModel(settings.transcriptionModel).note}</small>
                     </div>
                     <select
                       className="settings-select"
                       value={settings.transcriptionModel}
                       onChange={e => onChange({ transcriptionModel: e.target.value })}
-                      aria-label="Whisper model size selection"
+                      aria-label="Transcription model"
                     >
-                       {WHISPER_MODELS.map(m => (
+                       {TRANSCRIPTION_MODELS.map(m => (
                          <option key={m.id} value={m.id}>{m.label}</option>
                        ))}
                     </select>
@@ -2596,7 +2611,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                     {downloadingModel && downloadProgress !== null && (
                       <div style={{ marginBottom: '12px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px' }}>
-                          <strong style={{ fontWeight: 600 }}>Downloading {downloadingModel.split('/')[1]}...</strong>
+                          <strong style={{ fontWeight: 600 }}>Downloading {transcriptionModel(downloadingModel).label}…</strong>
                           <span>{Math.round(downloadProgress)}%</span>
                         </div>
                         <div style={{ width: '100%', height: '4px', background: 'var(--border)', borderRadius: '2px', overflow: 'hidden' }}>
@@ -2611,7 +2626,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                     )}
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      {WHISPER_MODELS.map(m => {
+                      {TRANSCRIPTION_MODELS.map(m => {
                         const isCached = cachedModels[m.id];
                         const isCurrent = settings.transcriptionModel === m.id;
                         const isDownloadingThis = downloadingModel === m.id;
@@ -2623,7 +2638,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                                 {m.label} {isCurrent && <span style={{ color: 'var(--accent)', fontSize: '10px' }}>(Selected)</span>}
                               </span>
                               <span style={{ fontSize: '10px', color: isCached ? '#10b981' : 'var(--ink-faint)' }}>
-                                {isCached ? 'Downloaded / Cached' : 'Not downloaded'}
+                                {m.size}, {isCached ? 'downloaded' : 'not downloaded'}. {m.note}
                               </span>
                             </div>
                             <div style={{ display: 'flex', gap: '6px' }}>

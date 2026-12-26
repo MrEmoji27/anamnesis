@@ -4,6 +4,7 @@
 // can start long before the whole entry has finished generating.
 import { env } from '@huggingface/transformers';
 import { KokoroTTS } from 'kokoro-js';
+import { splitIntoChunks } from './speechText';
 import { resolveLocalInferenceThreads, type TtsResourceConfig } from './ttsResources';
 
 const KOKORO_MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -58,58 +59,6 @@ function postMessage(message: unknown, transfer?: Transferable[]): void {
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
-}
-
-/** Split text into speakable chunks so audio starts flowing quickly. */
-export function splitIntoChunks(text: string): string[] {
-  const normalized = text.replace(/\s+/g, ' ').trim();
-  if (!normalized) return [];
-  const sentences = normalized.match(/[^.!?…。！？]+[.!?…。！？]*\s*/g) ?? [normalized];
-  const chunks: string[] = [];
-  let current = '';
-
-  // The first chunk is deliberately short: it gates time-to-first-audio.
-  const limit = () => (chunks.length === 0 ? 130 : 300);
-
-  const pushCurrent = () => {
-    if (current.trim()) chunks.push(current.trim());
-    current = '';
-  };
-
-  for (const sentence of sentences) {
-    if (sentence.length > 400) {
-      // Pathological run-on sentence: break it at clause boundaries.
-      pushCurrent();
-      let piece = '';
-      const flushPiece = () => { if (piece.trim()) chunks.push(piece.trim()); piece = ''; };
-      for (const part of sentence.split(/(?<=[,;:—])\s*/)) {
-        if (piece && (piece + part).length > limit()) flushPiece();
-        piece += part;
-      }
-      current = piece; // tail keeps accumulating with the following sentences
-      continue;
-    }
-    if (current && (current + sentence).length > limit()) pushCurrent();
-    current += sentence;
-  }
-  pushCurrent();
-
-  // A single long sentence can bypass the normal sentence-group limit. Split
-  // its first clause/word boundary so time-to-first-audio stays short too.
-  if (chunks[0]?.length > 130) {
-    const first = chunks[0];
-    const boundary = Math.max(
-      first.lastIndexOf(' ', 130),
-      first.lastIndexOf(',', 130),
-      first.lastIndexOf(';', 130),
-      first.lastIndexOf(':', 130),
-    );
-    const cut = boundary > 40 ? boundary + 1 : 130;
-    const head = first.slice(0, cut).trim();
-    const tail = first.slice(cut).trim();
-    if (head && tail) chunks.splice(0, 1, head, tail);
-  }
-  return chunks.filter(chunk => /[\p{L}\p{N}]/u.test(chunk));
 }
 
 let generationSeq = 0;

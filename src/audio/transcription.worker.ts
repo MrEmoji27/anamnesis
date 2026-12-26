@@ -1,5 +1,7 @@
 import { pipeline, env, Tensor } from '@huggingface/transformers';
 import { resolveLocalInferenceThreads, type TtsResourceConfig } from '../services/ttsResources';
+import { loudness, splitAtQuiet } from '../services/speechText';
+import { transcriptionModel } from '../services/speechModels';
 import { pickLanguage, whisperOptions } from './whisperLanguage';
 
 // Disable checking for local files on disk; load models directly from HuggingFace CDN/cache.
@@ -32,8 +34,7 @@ const transcriberPromises = new Map<string, Promise<any>>();
 const MULTILINGUAL_FALLBACK_MODEL = 'Xenova/whisper-tiny';
 
 function resolveModelForLanguage(modelName: string, language: string | null): string {
-  const englishOnly = modelName.toLowerCase().endsWith('.en');
-  if (!englishOnly) return modelName;
+  if (!transcriptionModel(modelName).englishOnly) return modelName;
   const normalized = language?.toLowerCase() ?? null;
   const isEnglish = normalized === 'en' || normalized === 'english';
   // Never force a larger model: if an English-only model is selected for a
@@ -47,6 +48,7 @@ function getTranscriber(modelName: string, onProgress: (data: ProgressData) => v
     const loading: Promise<any> = pipeline('automatic-speech-recognition', modelName, {
       dtype: 'q8',
       device: 'wasm',
+      revision: transcriptionModel(modelName).revision ?? 'main',
       progress_callback: onProgress as any,
     });
     // A failed download must not be remembered, or every retry fails with it.
@@ -58,6 +60,7 @@ function getTranscriber(modelName: string, onProgress: (data: ProgressData) => v
 }
 
 const SAMPLE_RATE = 16_000;
+const SILENCE = 0.005;
 
 /** One decoder step over the first thirty seconds. See whisperLanguage.ts. */
 async function detectLanguage(pipe: any, audio: Float32Array): Promise<string | null> {
@@ -71,13 +74,29 @@ async function detectLanguage(pipe: any, audio: Float32Array): Promise<string | 
   return pickLanguage(logits.data, langToId);
 }
 
+/** Moonshine takes a short clip and returns words. The times come from the cuts. */
+async function runMoonshine(pipe: any, audio: Float32Array) {
+  const segments = [];
+  for (const { start, end } of splitAtQuiet(audio, SAMPLE_RATE)) {
+    // On silence it makes words up.
+    if (loudness(audio, start, end) < SILENCE) continue;
+    const text = (await pipe(audio.subarray(start, end))).text.trim();
+    if (text) segments.push({ start: start / SAMPLE_RATE, end: end / SAMPLE_RATE, text });
+  }
+  return { text: segments.map(s => s.text).join(' '), segments };
+}
+
 self.addEventListener('message', async (event: MessageEvent) => {
   const { audio, language, modelName, task, noteId, requestId, resourceProfile, resourceUnlocked, maxThreads } = event.data;
   configureRuntime({ profile: resourceProfile, unlocked: resourceUnlocked, maxThreads });
 
   const requestedModel = modelName || 'Xenova/whisper-base';
-  const activeModel = resolveModelForLanguage(requestedModel, language || null);
   const activeTask = task || 'transcribe';
+  // A download has no recording and so no language. Swapping the model then
+  // fetched Whisper Tiny whenever somebody asked for an English-only one.
+  const activeModel = activeTask === 'download'
+    ? requestedModel
+    : resolveModelForLanguage(requestedModel, language || null);
 
   if (activeModel !== requestedModel) {
     self.postMessage({ status: 'model-fallback', requestedModel, modelName: activeModel, noteId, requestId });
@@ -109,12 +128,7 @@ self.addEventListener('message', async (event: MessageEvent) => {
   if (!audio) return;
 
   // Silence detection: calculate RMS (Root Mean Square) amplitude
-  let sum = 0;
-  for (let i = 0; i < audio.length; i++) {
-    sum += audio[i] * audio[i];
-  }
-  const rms = Math.sqrt(sum / audio.length);
-  if (rms < 0.005) {
+  if (loudness(audio) < SILENCE) {
     self.postMessage({
       status: 'completed',
       text: '',
@@ -144,12 +158,18 @@ self.addEventListener('message', async (event: MessageEvent) => {
     self.postMessage({ status: 'analyzing', noteId, requestId });
 
     // Whisper expectations: raw 16kHz mono audio float32 buffer
-    const multilingual = !activeModel.toLowerCase().endsWith('.en');
-    const spoken = language || (multilingual ? await detectLanguage(pipe, audio) : null);
+    const model = transcriptionModel(activeModel);
+    if (model.family === 'moonshine') {
+      self.postMessage({ status: 'completed', ...await runMoonshine(pipe, audio), noteId, requestId });
+      return;
+    }
+
+    const multilingual = !model.englishOnly;
+    const spoken = model.language || language || (multilingual ? await detectLanguage(pipe, audio) : null);
     const result = await pipe(audio, {
       chunk_length_s: 30,
       stride_length_s: 5,
-      ...whisperOptions(multilingual, spoken, activeTask),
+      ...whisperOptions(multilingual, spoken, model.language ? 'transcribe' : activeTask),
       return_timestamps: true,
       temperature: 0.0,
       do_sample: false,
