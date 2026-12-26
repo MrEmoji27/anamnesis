@@ -15,6 +15,7 @@
  * not, add it here with a reason.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { STORAGE_KEYS } from '../components/DataStoragePanel';
@@ -26,7 +27,7 @@ function serviceFiles(): string[] {
   const out: string[] = [];
   const walk = (d: string) => {
     for (const name of readdirSync(d)) {
-      const p = `${d}\\${name}`;
+      const p = join(d, name);
       const st = statSync(p);
       if (st.isDirectory()) walk(p);
       else if (name.endsWith('.ts') && !name.endsWith('.test.ts')) out.push(p);
@@ -72,7 +73,7 @@ function foundKeys(): Map<string, string> {
   const add = (file: string, line: number, raw: string) => {
     const key = normalise(raw);
     if (key.startsWith('anamnesis.') || key.startsWith('chronicle.')) {
-      if (!keys.has(key)) keys.set(key, `${file.split('\\').pop()} (${line + 1})`);
+      if (!keys.has(key)) keys.set(key, `${basename(file)} (${line + 1})`);
     }
   };
   for (const file of serviceFiles()) {
