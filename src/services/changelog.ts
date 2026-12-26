@@ -55,6 +55,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Supertonic, a new voice for reading aloud. It speaks 31 languages, works out which one by itself, and keeps up on slower computers',
       'Three more transcription models to download: Moonshine, which is more than twice as fast in English, Whisper Small English, which is the most accurate, and one that writes Hindi and Hinglish in English letters',
       'Each transcription model says how big it is and when to pick it',
+      'Links to the source code and to report a problem, in Settings, About',
     ],
     changed: [
       'Anamnesis is open source now',

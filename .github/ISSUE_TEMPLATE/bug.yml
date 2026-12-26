@@ -1,0 +1,41 @@
+name: Something is broken
+description: It did the wrong thing, or nothing.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. **Do not paste anything from your diary**, and check your screenshots. For a security hole, use the [private form](https://github.com/MrEmoji27/anamnesis/security/advisories/new).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you saw, what you expected.
+      placeholder: |
+        1. I clicked ...
+        2. I saw ...
+        3. I expected ...
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Settings, About.
+      placeholder: 0.9.2_windows
+    validations: { required: true }
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [Windows 11, Windows 10, Linux, macOS, In a browser (npm run dev)]
+    validations: { required: true }
+  - type: dropdown
+    id: again
+    attributes:
+      label: Does it happen every time?
+      options: ["Yes", Sometimes, It happened once]
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Screenshots, which theme, which speech model, whether the diary has a password.

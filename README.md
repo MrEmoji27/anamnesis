@@ -95,11 +95,9 @@ people already fell into. It is written for coding agents. It works on humans.
 
 ## Send a fix
 
-1. Open an issue first if it is big.
-2. `npx tsc --noEmit` and `npm test` must pass.
-3. New logic gets a test beside it. Break the thing once and see the test go
-   red. A test that has never failed has proved nothing.
-4. If it changes the screen, look at the screen.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how, and what I will say no to. A
+security hole goes in the private form, see [SECURITY.md](SECURITY.md). Be
+decent, see [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 Never change `com.mydd.diary` in `tauri.conf.json`. That string is the path to
 every user's diary.

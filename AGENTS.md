@@ -110,6 +110,8 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
 - `README.md`: what it is, for people. `docs/BUILDING.md`: build, release, where data lives. `THIRD_PARTY_NOTICES.md`: licenses of what ships.
 - `/ort/`: the one ONNX runtime Whisper, Kokoro and Kitten share. Not in git: `ortRuntime` in `vite.config.ts` serves it from `node_modules/onnxruntime-web`. `overrides` in `package.json` keeps it to one version.
 
+- `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`: for people. `.github/`: issue forms, `workflows/ci.yml` (build, tests, e2e on Linux, Rust on Windows), Dependabot.
+
 ### scripts/
 
 - `build.cjs`: version rewrite, then `tauri build`. `--alpha` adds `-alpha`. Other flags pass through.
@@ -279,7 +281,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
 - `scrim.ts`: readability scrim strength. `scrollFade.ts`: edge fades. `rangeFill.ts`: slider fill.
 - `fontIdentity.ts`, `systemFonts.ts`: font ids and the system font list. `diaryIcon.ts`: diary badge.
 - `windowMode.ts`: fullscreen, hide, close request. `closeBehaviour.ts`: what the close button does.
-- `changelog.ts`: `CHANGELOG`, shown in Settings, About.
+- `changelog.ts`: `CHANGELOG`, shown in Settings, About. `projectLinks.ts`: repo and support links, `openOutside`.
 
 ### src/services/ speech
 

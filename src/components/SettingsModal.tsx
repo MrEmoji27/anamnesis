@@ -91,6 +91,7 @@ import {
   stopAlternativeTts,
   type AlternativeTtsEngine,
 } from '../services/alternativeTts';
+import { REPO_URL, SUPPORT_URL, openOutside } from '../services/projectLinks';
 import {
   SUPERTONIC_VOICE_OPTIONS,
   TRANSCRIPTION_MODELS,
@@ -3509,6 +3510,13 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                   ))}
                 </div>
               )}
+              <div className="settings-about-links">
+                <button type="button" className="settings-about-link" onClick={() => void openOutside(REPO_URL)}>Source code</button>
+                <button type="button" className="settings-about-link" onClick={() => void openOutside(`${REPO_URL}/issues/new/choose`)}>Report a problem</button>
+                {SUPPORT_URL && (
+                  <button type="button" className="settings-about-link" onClick={() => void openOutside(SUPPORT_URL)}>Buy me a coffee</button>
+                )}
+              </div>
               <p className="settings-about-note">
                 All entries and recordings are stored locally on your device.
                 No cloud. No account. No tracking. Your memories belong to you.
