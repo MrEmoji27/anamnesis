@@ -100,7 +100,7 @@ code. You can. It is right here.
 
 ## State of things
 
-Version 0.9.2. It is alpha software. Keep backups. The app makes them on a
+It is alpha software. Keep backups. The app makes them on a
 schedule if you turn that on.
 
 | System | State |
