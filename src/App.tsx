@@ -1,6 +1,7 @@
 import { Book, BookOpen, Calendar, ChevronLeft, ChevronRight, Clock, Expand, Eye, Mic, PenLine, Settings as SettingsIcon, PanelLeftClose, PanelLeftOpen, Volume2, VolumeX, ListTodo, Lock, Wallet, Clapperboard, Maximize, Minimize, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AudioPanel } from './audio/AudioPanel';
+import { systemLocale } from './audio/speechLanguage';
 import { VoiceFocusCanvas } from './audio/VoiceFocusCanvas';
 import { CalendarMonth } from './components/CalendarMonth';
 import { MonthJump } from './components/MonthJump';
@@ -391,7 +392,7 @@ export function App() {
         utterance.voice = selectedVoice;
       }
     } else {
-      const lang = settings.speechLang || 'en-US';
+      const lang = systemLocale(settings.speechLang, navigator.language);
       const matchingVoice = voices.find(v => v.lang === lang) ?? 
                             voices.find(v => v.lang.startsWith(lang.split('-')[0]));
       if (matchingVoice) {
@@ -402,7 +403,7 @@ export function App() {
     utterance.rate = settings.ttsRate ?? 1.0;
     utterance.pitch = settings.ttsPitch ?? 1.0;
     utterance.volume = settings.ttsVolume ?? 1.0;
-    utterance.lang = settings.speechLang || 'en-US';
+    utterance.lang = systemLocale(settings.speechLang, navigator.language);
 
     utterance.onend = () => setIsSpeaking(false);
     utterance.onerror = () => setIsSpeaking(false);

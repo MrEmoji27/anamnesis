@@ -2,6 +2,7 @@ import { pipeline, env, Tensor } from '@huggingface/transformers';
 import { resolveLocalInferenceThreads, type TtsResourceConfig } from '../services/ttsResources';
 import { loudness, splitAtQuiet } from '../services/speechText';
 import { isModelCached, transcriptionModel } from '../services/speechModels';
+import { modelFor } from './speechLanguage';
 import { pickLanguage, whisperOptions } from './whisperLanguage';
 
 // Disable checking for local files on disk; load models directly from HuggingFace CDN/cache.
@@ -31,16 +32,7 @@ interface ProgressData {
 }
 
 const transcriberPromises = new Map<string, Promise<any>>();
-const MULTILINGUAL_FALLBACK_MODEL = 'Xenova/whisper-tiny';
-
-function resolveModelForLanguage(modelName: string, language: string | null): string {
-  if (!transcriptionModel(modelName).englishOnly) return modelName;
-  const normalized = language?.toLowerCase() ?? null;
-  const isEnglish = normalized === 'en' || normalized === 'english';
-  // Never force a larger model: if an English-only model is selected for a
-  // non-English or auto-detected recording, use the small multilingual model.
-  return isEnglish ? modelName : MULTILINGUAL_FALLBACK_MODEL;
-}
+const MULTILINGUAL_FALLBACK_MODEL = 'Xenova/whisper-base';
 
 function getTranscriber(modelName: string, onProgress: (data: ProgressData) => void) {
   let promise = transcriberPromises.get(modelName);
@@ -107,7 +99,7 @@ self.addEventListener('message', async (event: MessageEvent) => {
   // fetched Whisper Tiny whenever somebody asked for an English-only one.
   const activeModel = activeTask === 'download'
     ? requestedModel
-    : resolveModelForLanguage(requestedModel, language || null);
+    : modelFor(transcriptionModel(requestedModel), language || null, MULTILINGUAL_FALLBACK_MODEL);
 
   if (activeModel !== requestedModel) {
     self.postMessage({ status: 'model-fallback', requestedModel, modelName: activeModel, noteId, requestId });

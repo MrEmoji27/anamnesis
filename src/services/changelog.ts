@@ -54,7 +54,12 @@ export const CHANGELOG: ChangelogEntry[] = [
     added: [
       'Check for updates, in Settings, About. It asks GitHub for the newest version only when you press it, and takes you to the download page if there is one',
     ],
+    changed: [
+      'Voice notes work out which language you speak. If you pick an English-only model and speak another language on purpose, Whisper Base takes over instead of Whisper Tiny, which was much worse',
+    ],
     fixed: [
+      'Speaking any language but English no longer comes out as nonsense. The recognition language was set to English from the start, so French, Spanish, Japanese and the rest were heard as English. It is Auto-Detect now, for you too if yours still said English (US)',
+      'Transcripts in Hindi, Chinese and Japanese end with their own full stop, not a Latin one',
       'Voice notes save again. Recording ended with “Could not save that recording” and the note was lost',
       'Restoring a backup brings its voice notes back. They were left out',
       'A Look that carries a wallpaper or a font can be imported again',

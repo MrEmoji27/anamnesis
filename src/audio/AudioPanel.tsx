@@ -9,6 +9,7 @@ import type { TtsResourceProfile } from '../services/ttsResources';
 import {
   TRANSCRIBING, TRANSCRIPTION_FAILED, hasWords, shownTranscript, systemSpeechErrorText, transcriberErrorText,
 } from './transcriptState';
+import { endSentence, systemLocale, whisperName } from './speechLanguage';
 
 interface ISpeechRecognitionEvent {
   readonly resultIndex: number;
@@ -97,34 +98,6 @@ function formatTimestamp(seconds: number): string {
   return `${m}:${s}`;
 }
 
-function mapLocaleToWhisperLanguage(locale: string): string | null {
-  if (locale === 'auto') return null;
-  // Hinglish: pass null so Whisper auto-detects. On mixed Hindi-English audio,
-  // auto-detect produces Roman-script output ("kya kar rhe ho") instead of
-  // Devanagari, which is what we want for code-switched speech.
-  if (locale === 'hi-en') return null;
-  if (!locale) return 'en';
-  const base = locale.split('-')[0].toLowerCase();
-  const map: Record<string, string> = {
-    en: 'english',
-    es: 'spanish',
-    fr: 'french',
-    de: 'german',
-    it: 'italian',
-    pt: 'portuguese',
-    ja: 'japanese',
-    ko: 'korean',
-    zh: 'chinese',
-    ar: 'arabic',
-    hi: 'hindi',
-    ru: 'russian',
-    nl: 'dutch',
-    sv: 'swedish',
-    tr: 'turkish',
-  };
-  return map[base] ?? null;
-}
-
 function getSpeechRecClass(): (new () => ISpeechRecognition) | null {
   return (window.SpeechRecognition ?? window.webkitSpeechRecognition) ?? null;
 }
@@ -132,14 +105,6 @@ function getSpeechRecClass(): (new () => ISpeechRecognition) | null {
 function capitalizeFirst(text: string): string {
   if (!text) return text;
   return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-function addTrailingPeriod(text: string): string {
-  const t = text.trimEnd();
-  if (!t) return t;
-  const last = t[t.length - 1];
-  if (/[.!?]/.test(last)) return t;
-  return t + '.';
 }
 
 import { LottieCue } from '../components/LottieCue';
@@ -462,7 +427,7 @@ export function AudioPanel({
         let transcript = null;
         if (transcriptionBackend === 'native') {
           const rawTranscript = finalRef.current.trim();
-          transcript = rawTranscript ? addTrailingPeriod(capitalizeFirst(rawTranscript)) : null;
+          transcript = rawTranscript ? endSentence(capitalizeFirst(rawTranscript)) : null;
         }
 
         try {
@@ -528,10 +493,7 @@ export function AudioPanel({
         const rec       = new SpeechRec();
         rec.continuous      = true;
         rec.interimResults  = true;
-        // hi-en (Hinglish): use en-IN so the browser engine outputs Roman-script
-        // transliteration for code-switched Hindi-English speech.
-        // hi-IN outputs Devanagari; en-IN handles Hinglish in Roman alphabet.
-        rec.lang            = speechLangRef.current === 'hi-en' ? 'en-IN' : (speechLangRef.current === 'auto' ? (navigator.language || 'en-US') : speechLangRef.current);
+        rec.lang            = systemLocale(speechLangRef.current, navigator.language);
         finalRef.current    = '';
         setFinalTranscript('');
         setInterimTranscript('');
@@ -654,7 +616,7 @@ export function AudioPanel({
           letGo();
           setBusy(noteId, false);
           setTranscribingStatus('completed');
-          const cleanText = text ? addTrailingPeriod(capitalizeFirst(text.trim())) : '';
+          const cleanText = text ? endSentence(capitalizeFirst(text.trim())) : '';
           updateAudioNoteTranscript(noteId, cleanText || 'No speech detected.', segments);
           if (cleanText) onWords?.(cleanText);
         } else if (status === 'error') {
@@ -671,7 +633,7 @@ export function AudioPanel({
       };
       worker.addEventListener('message', handleWorkerMessage);
       worker.addEventListener('error', handleWorkerCrash);
-      const whisperLang = mapLocaleToWhisperLanguage(speechLangRef.current);
+      const whisperLang = whisperName(speechLangRef.current);
       worker.postMessage({
         audio: audioData,
         language: whisperLang,

@@ -299,6 +299,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
   - Guards: `isCurrentTranscriptionMessage`, `isCurrentRecordingStart`, `isCurrentTranscriptionRequest`, `decodeAudioDataAndClose`.
   - Text helpers: `formatTimer`, `mapLocaleToWhisperLanguage`, `getSpeechRecClass`, `appendTranscript`.
   - `AudioPanel`: analysers (`startPlaybackAnalyser`, `startAnalyser`), `startRecording`, `stopRecording`, `transcribeAudioBlob`, `reTranscribe`, note actions, `togglePlayback`, `playFromTimestamp`, then the JSX.
+- `speechLanguage.ts`: the recognition language as each engine wants it, `systemLocale`, `whisperName`, `modelFor`, `endSentence`.
 - `transcriptState.ts`: what a note says while it has no words, and the error texts. `hasWords`, `shownTranscript`.
 - `transcription.worker.ts`: Whisper and Moonshine in a Worker. `whisperLanguage.ts`: which language it heard.
 - `Visualizer.tsx`, `visualizerModes.ts`, `themeColors.ts`: the visualiser and its colours.
@@ -438,6 +439,7 @@ UI
 - Only the built desktop app gets the CSP. The browser and the tests do not, so what it forbids works everywhere but in the installer. Voice notes were lost to `fetch('data:...')` that way, up to 0.9.2. Use `dataUrlToBlob`, never `fetch`, on a data: or blob: URL. `dataUrl.test.ts` checks the source for it.
 - The CSP does not cover workers: Tauri sends it with HTML only. A library in a worker can call any host. `npm run test:speech` is the guard.
 - Runtime settings go on the `env` of `@huggingface/transformers`, not the `env` of `kokoro-js`. The second one ignores them.
+- Whisper told a language hears that language, whatever is spoken. The default was `en-US` up to 0.9.2, so French came out 43 percent right and Russian 4. The default is `auto`. Never send a language nobody picked.
 - transformers.js does not detect the language. No language means English. `detectLanguage` in `transcription.worker.ts` does it.
 - `kokoro-js` asks for transformers.js 3. The override in `package.json` gives it ours. Without that npm installs two copies, the `/ort/` setting lands on the wrong one, and Kokoro goes silent.
 - `/ort/` is given to transformers.js as a string on purpose. Give it the two file names and it keeps its own copy of the runtime, which would outlive an app update.

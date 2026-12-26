@@ -53,7 +53,7 @@ export const LOOK_FIELDS = [
  * your devices, your locking or your onboarding.
  */
 export const NOT_A_LOOK = [
-  'speechLang', 'dualEntry', 'autoInsertTranscript', 'showWordCount',
+  'speechLang', 'speechLangMoved', 'dualEntry', 'autoInsertTranscript', 'showWordCount',
   'showReadingTime', 'spellCheck', 'typewriter', 'lockOnBlur', 'autoLockMinutes',
   // v0.8.9 - how the app closes and whether that locks you out. Emphatically
   // not a look: importing someone else's rice must never change what your

@@ -50,6 +50,8 @@ export type Settings = {
   lineHeight: LineHeight;
   editorWidth: EditorWidth;
   speechLang: string;
+  /** False only in settings saved up to 0.9.2, where English was the default. */
+  speechLangMoved: boolean;
   dualEntry: boolean;
   autoInsertTranscript: boolean;
   showWordCount: boolean;
@@ -277,7 +279,8 @@ export const DEFAULTS: Settings = {
   fontFamily: 'serif',
   lineHeight: 'normal',
   editorWidth: 'normal',
-  speechLang: 'en-US',
+  speechLang: 'auto',
+  speechLangMoved: true,
   dualEntry: false,
   autoInsertTranscript: false,
   showWordCount: true,
@@ -559,13 +562,25 @@ function migrateLegacyEngines(settings: Settings): Settings {
  *  the primary path and forgotten on the legacy-key path. */
 const migrate = (s: Settings): Settings => migrateLegacyEngines(s);
 
+/**
+ * v0.9.3 - English was the default recognition language, and Whisper was told
+ * so. Every other language came out as English-sounding nonsense. Nobody can
+ * tell a default from a choice in old settings, so en-US moves to auto, once.
+ * Auto hears English as English, and whoever picks it again keeps it.
+ */
+function read(raw: string): Settings {
+  const saved = stripCredentialFields(JSON.parse(raw)) as Partial<Settings>;
+  const old = saved.speechLang === 'en-US' && !saved.speechLangMoved;
+  return migrate({ ...DEFAULTS, ...saved, ...(old ? { speechLang: 'auto' } : {}), speechLangMoved: true });
+}
+
 export const settingsService = {
   load(): Settings {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) return migrate({ ...DEFAULTS, ...stripCredentialFields(JSON.parse(raw)) });
+      if (raw) return read(raw);
       const legacy = localStorage.getItem('chronicle.settings');
-      if (legacy) return migrate({ ...DEFAULTS, ...stripCredentialFields(JSON.parse(legacy)) });
+      if (legacy) return read(legacy);
       const dualEntry = localStorage.getItem('chronicle.dualEntry') === 'true';
       return { ...DEFAULTS, dualEntry };
     } catch {

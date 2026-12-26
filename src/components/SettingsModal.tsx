@@ -50,6 +50,7 @@ import {
   type CustomTheme, type CustomThemeInput,
 } from '../services/customTheme';
 import { FONT_FAMILIES, resolveInterfaceFont } from '../services/settingsService';
+import { systemLocale } from '../audio/speechLanguage';
 import { browserVoices, stopBrowserSpeech } from '../services/browserSpeech';
 import { cssFontFamily, fontIdFor } from '../services/fontIdentity';
 import { loadSystemFonts, systemFamilyOf } from '../services/systemFonts';
@@ -746,7 +747,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
     utterance.rate = settings.ttsRate ?? 1.0;
     utterance.pitch = settings.ttsPitch ?? 1.0;
     utterance.volume = settings.ttsVolume ?? 1.0;
-    utterance.lang = settings.speechLang || 'en-US';
+    utterance.lang = systemLocale(settings.speechLang, navigator.language);
 
     utterance.onend = () => setIsPlayingSample(false);
     utterance.onerror = () => setIsPlayingSample(false);
@@ -2178,7 +2179,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
               <div className="settings-row">
                 <div className="settings-row__label">
                   <span>Recognition language</span>
-                  <small>Language used for speech-to-text</small>
+                  <small>What you speak. Auto-Detect listens and works it out</small>
                 </div>
                 <select
                   className="settings-select"
