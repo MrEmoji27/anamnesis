@@ -1,6 +1,6 @@
 import { captureLook } from '../services/looks';
 import { diaryLooksStorage, hasOwnLook } from '../services/diaryLooks';
-import { Archive, Bookmark, ChevronDown, Download, FileText, Globe, SlidersHorizontal, Trash2, X, ShieldCheck, Key } from 'lucide-react';
+import { Archive, Bookmark, ChevronDown, Download, FileText, Globe, SlidersHorizontal, Trash2, X, ShieldCheck, ShieldOff, Key } from 'lucide-react';
 import type { ChangeEvent } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useChronicleStore } from '../hooks/useChronicleStore';
@@ -784,6 +784,8 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
   // Storage bound to the ACTIVE diary (previously the 'default'-diary
   // singleton was used, so restore/clear from another diary hit the wrong one).
   const diaryStorage = createStorage(currentDiaryId);
+  // Read every time: a password can be set while Settings is open behind it.
+  const hasPassword = !!diaryService.loadList().diaries.find(d => d.id === currentDiaryId)?.passwordHash;
   const diaryName =
     diaryService.loadList().diaries.find(d => d.id === currentDiaryId)?.name ?? 'diary';
 
@@ -3248,10 +3250,14 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                   aria-expanded={cryptoOpen}
                   onClick={() => setCryptoOpen(v => !v)}
                 >
-                  <ShieldCheck size={20} className="explainer__icon" aria-hidden="true" />
+                  {hasPassword
+                    ? <ShieldCheck size={20} className="explainer__icon" aria-hidden="true" />
+                    : <ShieldOff size={20} className="explainer__icon" aria-hidden="true" />}
                   <span className="explainer__text">
-                    <strong>Your diary is encrypted on this device</strong>
-                    <small>Only your password can open it. Here is how that works.</small>
+                    <strong>{hasPassword ? 'Your diary is encrypted on this device' : 'This diary is not encrypted'}</strong>
+                    <small>{hasPassword
+                      ? 'Only your password can open it. Here is how that works.'
+                      : 'It has no password. Set one and it will be. Here is how that works.'}</small>
                   </span>
                   <ChevronDown size={16} className="explainer__chevron" aria-hidden="true" />
                 </button>
@@ -3260,7 +3266,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                   <div className="explainer__body">
                     <ul>
                       <li>
-                        Everything you write is scrambled with AES-256, the same
+                        Your pages are scrambled with AES-256, the same
                         standard banks and password managers use. Entries, tags,
                         images and voice notes are all covered.
                       </li>

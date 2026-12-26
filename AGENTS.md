@@ -352,6 +352,7 @@ Modals and panels
 
 ### e2e/ (Playwright, browser build)
 
+- `encryption-claim.spec.ts`: Settings, Security says encrypted only when the diary has a password.
 - `voice-notes.spec.ts`: records from Chromium's fake microphone. The note is saved, and the record button's icon can be seen at rest, under the pointer and while recording.
 - `smoke.spec.ts`: write, reload, toolbar, settings. `editor.spec.ts`: find and replace, tables.
 - `regression.spec.ts`: one test per past bug. `video-storage.spec.ts`: desktop-only panels stay hidden.
