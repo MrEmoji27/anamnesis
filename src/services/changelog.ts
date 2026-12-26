@@ -50,6 +50,20 @@ export function groupedChangelog(): ChangelogSeries[] {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.9.3',
+    added: [
+      'Check for updates, in Settings, About. It asks GitHub for the newest version only when you press it, and takes you to the download page if there is one',
+    ],
+    fixed: [
+      'Voice notes save again. Recording ended with “Could not save that recording” and the note was lost',
+      'Restoring a backup brings its voice notes back. They were left out',
+      'A Look that carries a wallpaper or a font can be imported again',
+      'Exports have their pictures again: the ZIP, and a single day saved as a web page or Markdown',
+      'The icon on the record button can be seen while you point at it and while it records',
+      'Settings no longer says a diary is encrypted when it has no password',
+    ],
+  },
+  {
     version: '0.9.2',
     added: [
       'Supertonic, a new voice for reading aloud. It speaks 31 languages, works out which one by itself, and keeps up on slower computers',

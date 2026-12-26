@@ -434,7 +434,7 @@ UI
 - A resting pointer must not pick a menu row. Menus select on pointer move, not on hover at open.
 - A background model pre-warm raced user actions under WebView2. There is none. Leave it out.
 - ONNX threads crash WebView2 above the cap in `ttsResources.ts`.
-- Only the built desktop app gets the CSP. The browser and the tests do not, so what it forbids works everywhere but in the installer. 0.9.2 lost voice notes to `fetch('data:...')` that way. Use `dataUrlToBlob`, never `fetch`, on a data: or blob: URL. `dataUrl.test.ts` checks the source for it.
+- Only the built desktop app gets the CSP. The browser and the tests do not, so what it forbids works everywhere but in the installer. Voice notes were lost to `fetch('data:...')` that way, up to 0.9.2. Use `dataUrlToBlob`, never `fetch`, on a data: or blob: URL. `dataUrl.test.ts` checks the source for it.
 - The CSP does not cover workers: Tauri sends it with HTML only. A library in a worker can call any host. `npm run test:speech` is the guard.
 - Runtime settings go on the `env` of `@huggingface/transformers`, not the `env` of `kokoro-js`. The second one ignores them.
 - transformers.js does not detect the language. No language means English. `detectLanguage` in `transcription.worker.ts` does it.

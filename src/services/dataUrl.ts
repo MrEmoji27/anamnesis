@@ -4,7 +4,7 @@
  * `fetch(dataUrl)` is the short way and it does not work in the desktop app.
  * The policy Tauri sends lists where the app may connect, and `data:` is not on
  * that list, so the call throws. The browser and the dev window get no policy,
- * so there it works. That is how 0.9.2 came to lose voice notes.
+ * so there it works. Voice notes were lost to this, up to and including 0.9.2.
  */
 export function dataUrlToBlob(dataUrl: string): Blob {
   const comma = dataUrl.indexOf(',');
