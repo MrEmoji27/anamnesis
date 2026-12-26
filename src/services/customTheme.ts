@@ -87,7 +87,7 @@ export function deriveTheme(input: CustomThemeInput): Record<string, string> {
     // The same mixes :root has used since 0.8.1, and the same ones the theme
     // audit measures across all forty-seven built-ins.
     '--ink-muted': `color-mix(in srgb, ${hex(ink)} 84%, ${hex(paper)})`,
-    '--ink-faint': `color-mix(in srgb, ${hex(ink)} 62%, ${hex(paper)})`,
+    '--ink-faint': `color-mix(in srgb, ${hex(ink)} 70%, ${hex(paper)})`,
 
     '--paper': hex(paper),
     '--paper-rgb': rgb(paper),
@@ -143,7 +143,7 @@ export function contrastReport(inkValue: string, paperValue: string): ContrastRe
   const ink = parseColor(inkValue) ?? FALLBACK_INK;
   const paper = parseColor(paperValue) ?? FALLBACK_PAPER;
   const muted = toward(ink, paper, 0.16);
-  const faint = toward(ink, paper, 0.38);
+  const faint = toward(ink, paper, 0.30);
   const r = { ink: contrastRatio(ink, paper), muted: contrastRatio(muted, paper), faint: contrastRatio(faint, paper) };
   return {
     ...r,

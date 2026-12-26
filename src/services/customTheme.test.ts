@@ -34,7 +34,7 @@ describe('deriveTheme', () => {
   it('derives muted and faint ink the way the app already does', () => {
     const t = deriveTheme(LIGHT);
     expect(t['--ink-muted']).toBe('color-mix(in srgb, #27251f 84%, #e8e3d7)');
-    expect(t['--ink-faint']).toBe('color-mix(in srgb, #27251f 62%, #e8e3d7)');
+    expect(t['--ink-faint']).toBe('color-mix(in srgb, #27251f 70%, #e8e3d7)');
   });
 
   it('lifts surfaces toward ink and brightens away from it', () => {
