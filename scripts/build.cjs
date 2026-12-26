@@ -1,4 +1,5 @@
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { execSync } = require('child_process');
 
@@ -44,11 +45,20 @@ fs.writeFileSync(versionTsPath, versionTs);
 
 console.log(`[Build Prep] Switched configurations to: Version=${version}, AlphaMode=${isAlpha}`);
 
+// The compiler writes the full path of every source file into the program, for
+// panic messages. That puts the builder's user name in the installer hundreds
+// of times. Say `~` instead of the home folder.
+const env = { ...process.env };
+if (!env.RUSTFLAGS && !env.CARGO_ENCODED_RUSTFLAGS) {
+  // The encoded form is split on this character, so a space in the path is fine.
+  env.CARGO_ENCODED_RUSTFLAGS = ['--remap-path-prefix', `${os.homedir()}=~`].join('\x1f');
+}
+
 // Run build
 try {
   const command = ['npx tauri build', ...tauriArgs].join(' ');
   console.log(`[Build] ${command}`);
-  execSync(command, { stdio: 'inherit', cwd: rootDir });
+  execSync(command, { stdio: 'inherit', cwd: rootDir, env });
   console.log(`[Build Success] Built ${isAlpha ? 'Alpha' : 'Normal'} package.`);
 } catch (err) {
   console.error('[Build Failure] Tauri build command failed:', err);

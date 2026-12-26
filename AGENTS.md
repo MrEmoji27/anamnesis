@@ -114,7 +114,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
 
 ### scripts/
 
-- `build.cjs`: version rewrite, then `tauri build`. `--alpha` adds `-alpha`. Other flags pass through.
+- `build.cjs`: version rewrite, then `tauri build`. Keeps the builder's home path out of the program (`--remap-path-prefix`). `--alpha` adds `-alpha`. Other flags pass through.
 - `linux-bundle.sh`: runs inside the Docker image, copies bundles out with clear names.
 - `fit-check.mjs`: every surface at many viewports, finds overflow. Seeds state on purpose.
 - `reach-check.mjs`: finds controls you cannot scroll to. Default URL is the preview server on 4173, so `dist/`. Takes `--url` too.
