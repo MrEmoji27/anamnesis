@@ -247,12 +247,7 @@ let asciiSpeed = 1;
  * 48 rather than 60 buys two things. It is an exact divisor of 144, so every
  * wallpaper frame lands on the same number of display frames -- 60 does not
  * divide, and straddles them 2-3-2-3, which is a judder of its own even though
- * the average rate is right. And it is a fifth off the cost: the dearest shape
- * goes from about a fifth of one core to about an eighth.
- *
- * The whole cost is here and in the DOM write, which is about half a
- * millisecond of each frame -- replacing five thousand characters of text was
- * the first suspect and it was never the expensive part.
+ * the average rate is right. And it is a fifth off the cost.
  */
 const ASCII_FPS = 48;
 

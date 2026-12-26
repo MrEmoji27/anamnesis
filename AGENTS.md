@@ -277,7 +277,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
   - `probeVideo`, `captureVideoPoster`, `linkedFileUrl`, `pickLinkedBackground`, `prepareVideo`, `prepareBackground`: import.
 - `backgroundLayers.ts`: the DOM side of wallpapers. `applyBackground`.
 - `frameLoop.ts`: the one slow animation loop, quiet while typing. `createFrameLoop`.
-- `asciiArt.ts`, `constellations.ts`, `vantaBackdrop.ts`: the animated wallpapers.
+- `asciiArt.ts`: the text wallpapers, one ray per half character. `landMask.ts`: where the land is, a bit per three degrees. `constellations.ts`, `vantaBackdrop.ts`: the animated wallpapers.
 - `scrim.ts`: readability scrim strength. `scrollFade.ts`: edge fades. `rangeFill.ts`: slider fill.
 - `fontIdentity.ts`, `systemFonts.ts`: font ids and the system font list. `diaryIcon.ts`: diary badge.
 - `windowMode.ts`: fullscreen, hide, close request. `closeBehaviour.ts`: what the close button does.

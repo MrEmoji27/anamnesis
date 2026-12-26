@@ -60,6 +60,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     changed: [
       'Anamnesis is open source now',
       'The app takes less space on disk',
+      'The donut, globe, cube and heartbeat wallpapers are redrawn, with real coastlines, daylight and shadows. The donut, the heaviest of them, takes 40 percent less work to draw',
       'Voice notes are written down by a newer engine, which still works out the language by itself',
     ],
     fixed: [
@@ -67,6 +68,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'The tray icon now brings back a minimized window too',
       'Kokoro uses the speech engine that ships with the app. It was downloading that part from another company’s server',
       'If a transcription model fails to download, trying again now works without a restart',
+      'The globe had east on the left, and the heartbeat ran backwards',
       'Coloured and faint text is readable in every theme, whatever colour your diary is',
       'Screen readers say the day in the calendar, and Tab stays inside the planner, the diary list and the reader while they are open',
       'Downloading an English-only transcription model downloads that model. It was fetching the multilingual Whisper Tiny instead',

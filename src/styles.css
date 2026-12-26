@@ -3585,15 +3585,14 @@ textarea { resize: none; }
   pointer-events: none;
   user-select: none;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 3.5px;
-  line-height: 4.5px;
+  font-size: 2.25px;
+  line-height: 1;
   letter-spacing: 0;
   white-space: pre;
   color: var(--bg-line, var(--ink));
-  /* Higher than the wallpaper's own 0.36: that number is for a full screen
-     behind a paragraph, this one is for a 54px chip that has to be readable at
-     a glance. */
-  opacity: 0.78;
+  /* The wallpaper is faint because it sits behind a paragraph. This one has
+     to be read at a glance. */
+  opacity: 1;
 }
 
 /* The clip thumbnails are real <video> elements showing their first frame. */
@@ -9893,7 +9892,7 @@ html[data-bg-anim="tunnel"] body::before {
 }
 
 /* ══ THE RENDERED WALLPAPERS (0.8.9) ═════════════════════════════════════════
-   A rotating solid drawn in text, twenty-four frames a second. The only
+   A rotating solid drawn in text, forty-eight frames a second. The only
    wallpaper in the app that costs anything while it runs, which is why the
    picker gives it its own heading rather than filing it under "Moving".
 
@@ -9912,7 +9911,8 @@ html[data-bg-anim="tunnel"] body::before {
   user-select: none;
 
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 16px;
+  /* v0.9.2 - down from 16px. Coastlines need the finer grid. */
+  font-size: 14px;
   /* Exactly 1, because the row count is derived from it. Any other value and
      the shape's aspect ratio stops matching the CELL_ASPECT the maths assumes,
      and the donut comes out as an oval. */
@@ -9931,11 +9931,10 @@ html[data-bg-anim="tunnel"] body::before {
      land on the lit side of the solid, so the average ink on the page stays
      low even when the marks themselves are legible.
   */
-  /* Dropped from 0.52 when the glyphs went from 13px to 16px. Bigger
-     characters put more ink in the same cell, so the same number reads
-     noticeably heavier -- and heavier is the wrong direction for something
-     sitting under a paragraph somebody is trying to read. */
-  opacity: 0.36;
+  /* Goes with the font size. Bigger characters read heavier at the same
+     number, and heavier is the wrong direction for something sitting under a
+     paragraph somebody is trying to read. */
+  opacity: 0.38;
 }
 
 /* Motion off draws one frame and stops the loop dead rather than hiding the

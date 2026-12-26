@@ -22,6 +22,9 @@ naming.
 
 eSpeak NG is why a permissive license was never a clean choice for this app.
 
+The coastlines on the globe wallpaper come from Natural Earth. Public domain, so
+nobody has to be thanked. Thank you anyway.
+
 ## Downloaded at run time, not shipped
 
 These come from Hugging Face when you ask for them, and not before.

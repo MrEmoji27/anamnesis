@@ -1,442 +1,314 @@
 /**
- * v0.8.9 — the Animated wallpapers: 3D shapes drawn in text, a frame at a time.
+ * The Animated wallpapers: 3D shapes drawn in text, a frame at a time.
  *
- * ## Why this is a different kind of wallpaper
+ * Every other wallpaper is a CSS image the compositor slides about for free.
+ * These are a real render loop, so they can show a turning solid and they can
+ * never cost nothing. The picker keeps the two kinds apart for that reason.
  *
- * Everything else in `backgroundService` is a CSS image that the compositor
- * moves. It costs nothing while it runs and it can only do what a transform
- * can do — slide, turn, scale. These are the opposite bargain: a real render
- * loop producing a new picture every frame, which can show a rotating solid
- * and cannot be free.
+ * ## How it draws
  *
- * That is a deliberate second category rather than more of the first, and the
- * picker keeps them apart so the choice is visible: "Moving" is a pattern that
- * shifts, "Animated" is a thing being drawn.
+ * One ray per half character. Each ray either misses, or lands on the solid and
+ * brings back how much light is there. The first version worked the other way
+ * round, walking the surface and plotting dots: it had to guess how many dots
+ * were enough, left holes when it guessed low, and burned a core when it
+ * guessed high. A ray cannot leave a hole.
  *
  * ## Everything here is pure
  *
- * A shape function takes a size and two angles and returns a string. No DOM, no
- * clock, no state — which is what lets the loop live entirely in
- * `backgroundLayers` and lets the maths be tested for the things that actually
- * go wrong: a frame of the wrong length, a shape that does not change when it
- * turns, or a z-buffer that lets the far side draw over the near one.
- *
- * ## The luminance ramp
- *
- * Characters ordered by how much ink they put on the page, darkest last. This
- * is the ramp from Andy Sloane's donut.c, which is where the torus below comes
- * from too, and it is chosen so a lit surface reads as a gradient rather than
- * as noise.
+ * A shape takes a size and two numbers and returns a string. No DOM, no clock,
+ * no state. The loop lives in `backgroundLayers`.
  */
+import { isLand } from './landMask';
 
-/** Dark to light, as ink coverage. Index by luminance. */
+export { isLand };
+
+/** Light to dark, as ink on the page. The ramp from Andy Sloane's donut.c. */
 export const RAMP = '.,-~:;=!*#$@';
 
 export type Frame = { cols: number; rows: number; text: string };
 
 /**
- * A character grid with a depth buffer, which is the whole trick.
+ * How wide a character cell is for its height.
  *
- * Without the depth test the back of a solid draws over its front, because the
- * loop visits surface points in parameter order and not in distance order. A
- * torus rendered that way still turns and still looks like something, which is
- * exactly why it is worth a test: it is wrong in a way that reads as "slightly
- * odd" rather than as broken.
- */
-class Canvas {
-  readonly chars: string[];
-  readonly depth: Float32Array;
-
-  constructor(readonly cols: number, readonly rows: number) {
-    this.chars = new Array(cols * rows).fill(' ');
-    this.depth = new Float32Array(cols * rows);
-  }
-
-  /** Plot if nothing nearer already occupies the cell. `inverseZ` grows as
-   *  things get closer, so "nearer" is simply "larger". */
-  plot(x: number, y: number, inverseZ: number, luminance: number): void {
-    const col = Math.round(x);
-    const row = Math.round(y);
-    if (col < 0 || col >= this.cols || row < 0 || row >= this.rows) return;
-    const at = row * this.cols + col;
-    if (inverseZ <= this.depth[at]) return;
-    this.depth[at] = inverseZ;
-    const step = Math.max(0, Math.min(RAMP.length - 1, Math.floor(luminance * RAMP.length)));
-    this.chars[at] = RAMP[step];
-  }
-
-  toFrame(): Frame {
-    const lines: string[] = [];
-    for (let r = 0; r < this.rows; r++) {
-      lines.push(this.chars.slice(r * this.cols, (r + 1) * this.cols).join(''));
-    }
-    return { cols: this.cols, rows: this.rows, text: lines.join('\n') };
-  }
-}
-
-/**
- * A character cell is about twice as tall as it is wide.
- *
- * Every shape here is round, and a circle plotted on a grid of tall cells comes
- * out as an upright ellipse. Halving the vertical scale is what makes a sphere
- * look like a sphere instead of an egg.
- */
-const CELL_ASPECT = 0.5;
-
-/**
- * How wide a character cell is relative to its height, MEASURED.
- *
- * `CELL_ASPECT` above is only a fallback. The real ratio depends on the font
- * the platform resolved and on the line height the stylesheet asked for, and
- * at 13px with `line-height: 1` it comes out around 0.54 rather than 0.5 --
- * so every shape was drawn about eight per cent too tall. The donut was the
- * oval the comment above swore it would not be.
- *
- * `backgroundLayers` already measures both numbers to work out the grid, so it
- * passes the ratio in rather than anyone assuming it.
+ * It depends on the font the machine picked, so `backgroundLayers` measures it
+ * and passes it in. This is only for callers that have nothing to measure.
  */
 export type Aspect = number;
+const CELL_ASPECT = 0.5;
+
+const glyph = (tone: number) =>
+  RAMP[Math.max(0, Math.min(RAMP.length - 1, Math.floor(tone * RAMP.length)))];
+
+/** The viewer sits this far in front of the middle, looking along +z. */
+const EYE = 5;
+const MISS = -1;
+
+type Vec = [number, number, number];
+const unit = ([x, y, z]: Vec): Vec => {
+  const n = Math.sqrt(x * x + y * y + z * z);
+  return [x / n, y / n, z / n];
+};
+
+/** Over the viewer's left shoulder, for all of them, so they look like a set. */
+const LIGHT = unit([-0.52, 0.66, -0.62]);
+
+/** Light found along one ray from the eye, 0 to 1, or MISS. `dir` is unit length. */
+type Trace = (dx: number, dy: number, dz: number) => number;
 
 /**
- * The projection scale that makes a shape fit the grid it is given.
+ * Trace a solid that fits in a ball of `radius`.
  *
- * The first version derived this from `cols` alone, which is fine on a
- * terminal-shaped grid and wrong in a window: at 185 columns by 69 rows the
- * donut came out scaled to the width and ran off the top and bottom, filling
- * the screen with a wall of characters.
+ * `fill` is how much of the tighter side of the grid that ball takes up, seen
+ * from the eye. Under 1, whatever is inside can turn any way it likes and never
+ * touch the edge.
  *
- * Fitting means taking the tighter of the two axes. `extent` is how far the
- * shape reaches from its own centre in world units, and the vertical case
- * carries the cell aspect because a row is worth two columns of height.
+ * A cell is about twice as tall as it is wide, so it gets two rays, one above
+ * the other. A cell only half covered comes out half as heavy, which is what
+ * takes the stairs off the outline.
  */
-function fitScale(cols: number, rows: number, extent: number, k2: number, fill: number,
-                  aspect: Aspect): number {
-  const byWidth = (fill * cols / 2) * k2 / extent;
-  const byHeight = (fill * rows / 2) * k2 / (extent * aspect);
-  return Math.min(byWidth, byHeight);
+function render(cols: number, rows: number, aspect: Aspect, radius: number, fill: number,
+                trace: Trace): Frame {
+  const seen = radius / Math.sqrt(EYE * EYE - radius * radius);
+  // Both in cells: rows are the taller unit, so a row is worth 1 / aspect columns.
+  const scale = fill * Math.min(cols / 2, rows / 2 / aspect) / seen;
+  const reach = scale * seen;
+  const lines: string[] = [];
+
+  for (let row = 0; row < rows; row++) {
+    const y = (rows / 2 - row - 0.5) / aspect;
+    let line = '';
+    if (Math.abs(y) < reach + 2) {
+      for (let col = 0; col < cols; col++) {
+        const x = col + 0.5 - cols / 2;
+        if (x * x + y * y > (reach + 2) * (reach + 2)) { line += ' '; continue; }
+        let sum = 0, hits = 0;
+        for (let half = -0.25; half < 0.5; half += 0.5) {
+          const vx = x / scale, vy = (y - half / aspect) / scale;
+          const n = 1 / Math.sqrt(vx * vx + vy * vy + 1);
+          const tone = trace(vx * n, vy * n, n);
+          if (tone !== MISS) { sum += tone; hits++; }
+        }
+        line += hits === 0 ? ' ' : glyph(sum / 2);
+      }
+    } else line = ' '.repeat(cols);
+    lines.push(line);
+  }
+  return { cols, rows, text: lines.join('\n') };
 }
 
 /**
- * The donut.
+ * The donut. Andy Sloane's, which is the reason anybody knows you can do this.
  *
- * Andy Sloane's torus, which is the reason anybody knows you can do this at
- * all: a circle of radius `r1` swept around an axis `r2` away, rotated about
- * two axes, lit by a fixed light and projected with a depth buffer.
- *
- * The two step sizes are not arbitrary. Theta walks the tube and phi sweeps it
- * around; phi needs the finer step because its circle is the larger one, and a
- * coarse phi leaves gaps you can see through the side of the solid.
+ * A tube one unit thick swept two units out. Each ray steps along by however
+ * far the surface is at least away, which gets there in a handful of steps, and
+ * a second ray from there towards the light says whether the donut is standing
+ * in its own way. That shadow is what makes the hole look like a hole. The side
+ * facing away from the light is dim, not missing: it used to be left out, and
+ * the donut looked bitten.
  */
 export function torusFrame(cols: number, rows: number, a: number, b: number,
   aspect: Aspect = CELL_ASPECT): Frame {
-  const canvas = new Canvas(cols, rows);
-  const r1 = 1;
-  const r2 = 2;
-  // Projection distance and scale, tuned so the shape fills the grid without
-  // touching its edges at any rotation.
-  const k2 = 5;
-  // 0.72 rather than 1: a shape that touches the edges reads as cropped, and
-  // the corners of a rotating solid swing further out than its resting pose.
-  const k1 = fitScale(cols, rows, r1 + r2, k2, 0.62, aspect);
-
+  const R = 2, r = 1;
   const cosA = Math.cos(a), sinA = Math.sin(a);
   const cosB = Math.cos(b), sinB = Math.sin(b);
 
-  /*
-   * Both steps follow the grid, for the same reason the globe's does: fixed
-   * steps meant the same ~28,000 samples whatever size the window was, and at
-   * a typical one that is several samples landing in every character cell.
-   *
-   * 4.5 samples per row, which lands on the original 0.07 at a typical window.
-   * Three was tried first and it is too few for THIS shape: a torus is a thin
-   * tube seen edge-on over much of its sweep, so it runs out of samples long
-   * before a sphere does, and the lower limb went visibly gappy while the
-   * globe at the same density had no holes at all.
-   *
-   * Phi keeps its historic 3.5x finer spacing -- it sweeps the larger circle,
-   * and a coarse phi leaves gaps you can see straight through the solid.
-   */
-  const thetaStep = Math.max(0.05, Math.min(0.22, (Math.PI * 2) / (0.62 * rows * 4.5)));
-  const phiStep = thetaStep / 3.5;      // the original 0.07 : 0.02 ratio
+  // Turning the ray the other way is cheaper than turning the donut.
+  const turn = (x: number, y: number, z: number): Vec => {
+    const x1 = x * cosB + y * sinB, y1 = y * cosB - x * sinB;
+    return [x1, y1 * cosA + z * sinA, z * cosA - y1 * sinA];
+  };
+  const distance = (x: number, y: number, z: number) => {
+    const q = Math.sqrt(x * x + z * z) - R;
+    return Math.sqrt(q * q + y * y) - r;
+  };
+  const [ox, oy, oz] = turn(0, 0, -EYE);
+  const [lx, ly, lz] = turn(...LIGHT);
 
-  for (let theta = 0; theta < Math.PI * 2; theta += thetaStep) {
-    const cosT = Math.cos(theta), sinT = Math.sin(theta);
-    // The tube's circle, before it is swept.
-    const circleX = r2 + r1 * cosT;
-    const circleY = r1 * sinT;
+  return render(cols, rows, aspect, R + r, 0.78, (vx, vy, vz) => {
+    const [dx, dy, dz] = turn(vx, vy, vz);
+    // Straight to the ball around it. Empty space takes the most steps.
+    const mid = -(ox * dx + oy * dy + oz * dz);
+    const room = (R + r) * (R + r) - (EYE * EYE - mid * mid);
+    if (room < 0) return MISS;
+    const half = Math.sqrt(room);
 
-    for (let phi = 0; phi < Math.PI * 2; phi += phiStep) {
-      const cosP = Math.cos(phi), sinP = Math.sin(phi);
-
-      const x = circleX * (cosB * cosP + sinA * sinB * sinP) - circleY * cosA * sinB;
-      const y = circleX * (sinB * cosP - sinA * cosB * sinP) + circleY * cosA * cosB;
-      const z = k2 + cosA * circleX * sinP + circleY * sinA;
-      const inverseZ = 1 / z;
-
-      // Surface normal dotted with a light over the viewer's shoulder. Negative
-      // means the face is turned away, so there is nothing to draw.
-      const lum =
-        cosP * cosT * sinB - cosA * cosT * sinP - sinA * sinT +
-        cosB * (cosA * sinT - cosT * sinA * sinP);
-      if (lum <= 0) continue;
-
-      canvas.plot(
-        cols / 2 + k1 * inverseZ * x,
-        rows / 2 - k1 * inverseZ * y * aspect,
-        inverseZ,
-        lum / Math.SQRT2,
-      );
+    let t = mid - half;
+    const end = mid + half;
+    for (let step = 0; ; step++) {
+      const d = distance(ox + dx * t, oy + dy * t, oz + dz * t);
+      if (d < 0.012) break;
+      t += d;
+      if (t > end || step > 40) return MISS;
     }
-  }
-  return canvas.toFrame();
+    const x = ox + dx * t, y = oy + dy * t, z = oz + dz * t;
+    const ring = Math.sqrt(x * x + z * z);
+    const nx = x - x * R / ring, ny = y, nz = z - z * R / ring;
+    const facing = nx * lx + ny * ly + nz * lz;
+    if (facing <= 0) return 0.05 + 0.10 * (1 + facing);
+
+    let lit = 1;
+    for (let s = 0.12, step = 0; s < 4 && step < 14; step++) {
+      const d = distance(x + lx * s, y + ly * s, z + lz * s);
+      if (d < 0.02) { lit = 0; break; }
+      lit = Math.min(lit, 6 * d / s);
+      s += d;
+    }
+    return 0.15 + 0.85 * facing * (0.12 + 0.88 * lit);
+  });
 }
 
-/**
- * A globe: a lit sphere with its parallels and meridians picked out.
- *
- * A plain lit sphere gives away nothing when it turns -- it is symmetric about
- * every axis, so the shading never changes and the thing appears to sit still.
- * The grid lines are what make the rotation visible, which is the same reason
- * a real globe has them.
- */
-/**
- * Where the land is, as a handful of ellipses in latitude and longitude.
- *
- * Not a bitmap. A coarse equirectangular mask would be a couple of thousand
- * characters of data to ship and would still be blocky at this resolution;
- * blobs are compact, adjustable by hand, and at forty characters across an
- * ASCII continent is a silhouette either way.
- *
- * `lat` and `lon` are the centre in degrees, `dLat` and `dLon` the half-axes.
- * Several land masses take two overlapping blobs because their real outline is
- * nothing like an ellipse -- the Americas both taper, and Africa is far wider
- * across the Sahara than it is at the Cape.
- */
-const LAND: Array<{ lat: number; lon: number; dLat: number; dLon: number }> = [
-  { lat: 60, lon: -105, dLat: 17, dLon: 38 },   // northern North America
-  { lat: 38, lon: -98,  dLat: 13, dLon: 22 },   // the contiguous States
-  { lat: 15, lon: -88,  dLat: 9,  dLon: 7 },    // Central America
-  { lat: 73, lon: -42,  dLat: 9,  dLon: 16 },   // Greenland
-  { lat: -8, lon: -60,  dLat: 22, dLon: 14 },   // Amazon basin
-  { lat: -32, lon: -66, dLat: 18, dLon: 8 },    // the southern cone
-  { lat: 52, lon: 22,   dLat: 12, dLon: 26 },   // Europe
-  { lat: 20, lon: 16,   dLat: 15, dLon: 22 },   // the Sahara
-  { lat: -8, lon: 24,   dLat: 26, dLon: 14 },   // central and southern Africa
-  { lat: 58, lon: 95,   dLat: 17, dLon: 60 },   // Siberia
-  { lat: 32, lon: 88,   dLat: 16, dLon: 30 },   // central Asia
-  { lat: 20, lon: 78,   dLat: 12, dLon: 9 },    // India
-  { lat: 2,  lon: 112,  dLat: 11, dLon: 16 },   // the Malay archipelago
-  { lat: -25, lon: 134, dLat: 13, dLon: 19 },   // Australia
-];
-
-export function isLand(latDeg: number, lonDeg: number): boolean {
-  // Antarctica is a cap rather than a blob, and a blob at the pole would wrap
-  // round the back of the globe.
-  if (latDeg < -66) return true;
-  for (const c of LAND) {
-    // Longitude wraps, so the shorter way round the sphere is the real
-    // distance -- without this, anything crossing the date line is torn in two.
-    let dLon = Math.abs(lonDeg - c.lon) % 360;
-    if (dLon > 180) dLon = 360 - dLon;
-    const dLat = latDeg - c.lat;
-    if ((dLat / c.dLat) ** 2 + (dLon / c.dLon) ** 2 <= 1) return true;
-  }
-  return false;
-}
+/** The Earth leans. */
+const TILT = 23.4 * Math.PI / 180;
+/** What faces you when it starts: Africa and Europe. */
+const FIRST_LON = 18;
 
 /**
- * The Earth: a lit sphere with its continents on it.
+ * The Earth, with the sun on it.
  *
- * The first version of this was a wireframe -- parallels and meridians, no
- * land -- and it read as a gridded ball rather than as a planet. A plain lit
- * sphere is worse still: it is symmetric about every axis, so the shading
- * never changes and the thing appears to sit still however fast it spins. The
- * land is what makes the rotation legible AND what makes it the Earth.
+ * `b` spins it, west to east like the real one. `a` rocks it a little so both
+ * poles get a turn. It does not add up: a planet that slowly rolls onto its
+ * head is not a planet.
  *
- * Sea is drawn too, at a much lower tone, so the globe reads as a solid rather
- * than as continents floating unsupported.
+ * The first two versions were a wireframe and then fourteen ellipses, and both
+ * had east on the left.
  */
 export function globeFrame(cols: number, rows: number, a: number, b: number,
   aspect: Aspect = CELL_ASPECT): Frame {
-  const canvas = new Canvas(cols, rows);
-  const k2 = 5;
-  const k1 = fitScale(cols, rows, 1, k2, 0.62, aspect);
+  const nod = 0.3 * Math.sin(a);
+  const cosN = Math.cos(nod), sinN = Math.sin(nod);
+  const cosT = Math.cos(TILT), sinT = Math.sin(TILT);
+  const DEG = 180 / Math.PI;
+  const [lx, ly, lz] = LIGHT;
 
-  const cosA = Math.cos(a), sinA = Math.sin(a);
-  const cosB = Math.cos(b), sinB = Math.sin(b);
+  return render(cols, rows, aspect, 1, 0.72, (dx, dy, dz) => {
+    const mid = EYE * dz;
+    const room = 1 - EYE * EYE + mid * mid;
+    if (room < 0) return MISS;
+    const t = mid - Math.sqrt(room);
+    const x = dx * t, y = dy * t, z = dz * t - EYE;
 
-  const RAD = Math.PI / 180;
+    // Back to a globe standing upright: undo the nod, then the lean.
+    const y1 = y * cosN + z * sinN, z1 = z * cosN - y * sinN;
+    const x2 = x * cosT - y1 * sinT, y2 = x * sinT + y1 * cosT;
+    const lat = Math.asin(Math.max(-1, Math.min(1, y2))) * DEG;
+    const lon = Math.atan2(x2, -z1) * DEG + FIRST_LON - b * DEG;
 
-  /*
-   * Sample density follows the grid rather than being fixed.
-   *
-   * A flat 1.1 degrees meant roughly thirty-four thousand points a frame at
-   * every window size, each one testing `isLand` against fourteen landmasses.
-   * At a typical window that is about seven and a half samples per character
-   * row -- six of which cannot land anywhere new, because the cell is already
-   * taken. It made the globe far and away the most expensive shape here for
-   * nothing visible in return.
-   *
-   * The sphere covers `fill * rows` rows of the grid, so three samples per row
-   * is the point past which extra ones only re-draw cells that are already
-   * covered. The clamp keeps a tiny window from going coarse enough to show
-   * gaps, and a huge one from creeping back up.
-   */
-  const step = Math.max(0.9, Math.min(4, 180 / (0.62 * rows * 3)));
-
-  for (let lat = -90; lat <= 90; lat += step) {
-    const cosLat = Math.cos(lat * RAD), sinLat = Math.sin(lat * RAD);
-    // Constant spacing on the surface rather than in degrees: at constant
-    // degrees the samples pile up at the poles and thin out at the equator,
-    // which leaves a bald band round the middle.
-    const lonStep = step / Math.max(0.08, cosLat);
-
-    for (let lon = -180; lon < 180; lon += lonStep) {
-      const px = cosLat * Math.cos(lon * RAD);
-      const py = sinLat;
-      const pz = cosLat * Math.sin(lon * RAD);
-
-      const rx = px * cosB - pz * sinB;
-      const rz = px * sinB + pz * cosB;
-      const ry = py * cosA - rz * sinA;
-      const rz2 = py * sinA + rz * cosA;
-      if (rz2 < 0) continue;                    // the far hemisphere
-
-      const z = k2 + rz2;
-      const inverseZ = 1 / z;
-      // Lambert against a light over the viewer's shoulder, so the sphere has
-      // a terminator and reads as round.
-      const shade = 0.25 + 0.75 * rz2;
-      const tone = isLand(lat, lon) ? shade : shade * 0.30;
-
-      canvas.plot(
-        cols / 2 + k1 * inverseZ * rx,
-        rows / 2 - k1 * inverseZ * ry * aspect,
-        inverseZ,
-        Math.min(0.999, tone),
-      );
-    }
-  }
-  return canvas.toFrame();
+    const sun = x * lx + y * ly + z * lz;
+    const day = Math.max(0, Math.min(1, sun * 1.15 + 0.12));
+    if (isLand(lat, lon)) return 0.30 + 0.69 * day;
+    // Air catches the light along the edge, so the sea does not just stop.
+    const edge = 1 + z;
+    return 0.02 + 0.13 * day + 0.28 * day * edge * edge * edge;
+  });
 }
 
 /**
- * A cube, drawn as its twelve edges.
+ * A cube made of twelve beams.
  *
- * The flat one of the three, and deliberately: after a torus and a sphere the
- * eye wants a straight line. Edges rather than faces because a solid cube in
- * ASCII is a grey blob -- there is not enough shading range in twelve
- * characters to tell three flat faces apart.
+ * It was twelve lines a character thick. A line has no sides, so nothing told
+ * near from far and it kept turning inside out. A beam has sides, they catch
+ * the light differently, and the near ones cover the far ones.
  */
 export function cubeFrame(cols: number, rows: number, a: number, b: number,
   aspect: Aspect = CELL_ASPECT): Frame {
-  const canvas = new Canvas(cols, rows);
-  const k2 = 5;
-  // A cube's corner is sqrt(3) from its centre, and that is what has to fit --
-  // using the face distance of 1 lets the corners swing off the grid as it
-  // turns, which the clip hides by quietly cutting them off.
-  const k1 = fitScale(cols, rows, Math.SQRT2 * 1.225, k2, 0.62, aspect);
-
+  const BEAM = 0.17;
   const cosA = Math.cos(a), sinA = Math.sin(a);
   const cosB = Math.cos(b), sinB = Math.sin(b);
-
-  const corners: Array<[number, number, number]> = [];
-  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) corners.push([x, y, z]);
-
-  // Two corners share an edge when they differ in exactly one coordinate.
-  const edges: Array<[number, number]> = [];
-  for (let i = 0; i < corners.length; i++) {
-    for (let j = i + 1; j < corners.length; j++) {
-      const diff = corners[i].reduce((n, v, k) => n + (v === corners[j][k] ? 0 : 1), 0);
-      if (diff === 1) edges.push([i, j]);
-    }
-  }
-
-  const project = ([x, y, z]: [number, number, number]) => {
-    const rx = x * cosB - z * sinB;
-    const rz = x * sinB + z * cosB;
-    const ry = y * cosA - rz * sinA;
-    const rz2 = y * sinA + rz * cosA;
-    return { x: rx, y: ry, z: k2 + rz2, depth: rz2 };
+  const turn = (x: number, y: number, z: number): Vec => {
+    const y1 = y * cosA + z * sinA, z1 = z * cosA - y * sinA;
+    return [x * cosB + z1 * sinB, y1, z1 * cosB - x * sinB];
   };
+  const eye = turn(0, 0, -EYE);
+  const light = turn(...LIGHT);
 
-  for (const [i, j] of edges) {
-    const p = project(corners[i]);
-    const q = project(corners[j]);
-    // Walked in small steps rather than with a line algorithm: the two ends sit
-    // at different depths, so every sample needs its own z for the buffer.
-    const STEPS = 90;
-    for (let s = 0; s <= STEPS; s++) {
-      const t = s / STEPS;
-      const x = p.x + (q.x - p.x) * t;
-      const y = p.y + (q.y - p.y) * t;
-      const z = p.z + (q.z - p.z) * t;
-      const depth = p.depth + (q.depth - p.depth) * t;
-      const inverseZ = 1 / z;
-      canvas.plot(
-        cols / 2 + k1 * inverseZ * x,
-        rows / 2 - k1 * inverseZ * y * aspect,
-        inverseZ,
-        // Nearer edges are drawn heavier, which is the only depth cue a
-        // wireframe has once the buffer has hidden the ones behind.
-        0.35 + 0.6 * (depth * 0.5 + 0.5),
-      );
+  // For each axis, where the ray enters and leaves the whole cube, the beam on
+  // the low side, and the beam on the high side.
+  const near = new Float64Array(9), far = new Float64Array(9);
+  const FULL = 0, LOW = 3, HIGH = 6;
+
+  return render(cols, rows, aspect, Math.sqrt(3), 0.8, (vx, vy, vz) => {
+    const dir = turn(vx, vy, vz);
+    for (let k = 0; k < 3; k++) {
+      const inv = 1 / (Math.abs(dir[k]) < 1e-9 ? 1e-9 : dir[k]);
+      const p0 = (-1 - eye[k]) * inv, p1 = (-1 + BEAM - eye[k]) * inv;
+      const p2 = (1 - BEAM - eye[k]) * inv, p3 = (1 - eye[k]) * inv;
+      const up = inv > 0;
+      near[FULL + k] = up ? p0 : p3; far[FULL + k] = up ? p3 : p0;
+      near[LOW + k] = up ? p0 : p1;  far[LOW + k] = up ? p1 : p0;
+      near[HIGH + k] = up ? p2 : p3; far[HIGH + k] = up ? p3 : p2;
     }
-  }
-  return canvas.toFrame();
+    if (Math.max(near[0], near[1], near[2]) > Math.min(far[0], far[1], far[2])) return MISS;
+
+    let best = Infinity, side = 0;
+    for (let k = 0; k < 3; k++) {
+      const m = (k + 1) % 3, n = (k + 2) % 3;
+      for (let i = LOW; i <= HIGH; i += 3) {
+        for (let j = LOW; j <= HIGH; j += 3) {
+          const inK = near[k], inM = near[i + m], inN = near[j + n];
+          const enter = Math.max(inK, inM, inN);
+          if (enter >= best || enter > Math.min(far[k], far[i + m], far[j + n])) continue;
+          best = enter;
+          side = enter === inK ? k : enter === inM ? m : n;
+        }
+      }
+    }
+    if (best === Infinity) return MISS;
+    const facing = dir[side] > 0 ? -light[side] : light[side];
+    const depth = Math.max(0, Math.min(1, (best - (EYE - 1.7)) / 3.4));
+    // Wrapped right round, so the two sides in shadow still differ.
+    const wrap = 0.5 + 0.5 * facing;
+    return (0.06 + 1.25 * wrap * wrap) * (1 - 0.45 * depth);
+  });
+}
+
+/** One heartbeat, in the same units as `a`. */
+const BEAT = 2.4;
+const bump = (t: number, at: number, width: number, height: number) => {
+  const d = (t - at) / width;
+  return height * Math.exp(-d * d);
+};
+/** How far the needle is up at time `t`: small P, the QRS spike, round T. */
+function pulse(t: number): number {
+  const s = ((t % BEAT) + BEAT) % BEAT;
+  return bump(s, 0.30, 0.055, 0.16) + bump(s, 0.62, 0.016, -0.20) + bump(s, 0.68, 0.020, 1.00)
+    + bump(s, 0.755, 0.022, -0.34) + bump(s, 1.10, 0.10, 0.30);
 }
 
 /**
- * A heartbeat: an ECG trace scrolling right to left.
+ * A heartbeat, the way a monitor draws it: now is at the right edge, and the
+ * past slides off to the left and fades.
  *
- * The one shape here that is not a solid, and it uses the angles differently --
- * `a` is how far the trace has travelled rather than a rotation. That is worth
- * naming because everything else in this file reads those two as Euler angles.
- *
- * The waveform is the real one: a small P bump, the sharp QRS spike, and a
- * rounded T afterwards, with a flat baseline between beats. A single sine would
- * be far easier and would read as a wave rather than as a pulse.
+ * `a` is how much time has passed, not an angle, and `b` does nothing. The
+ * first version had time running the wrong way, so the spike came after the
+ * wave that is supposed to follow it.
  */
 function heartbeatFrame(cols: number, rows: number, a: number, _b: number,
-  _aspect: Aspect = CELL_ASPECT): Frame {
-  const canvas = new Canvas(cols, rows);
-  const BEAT = 2.4;               // one cycle, in the same units as `a`
-  const bump = (t: number, at: number, width: number, height: number) =>
-    height * Math.exp(-(((t - at) / width) ** 2));
+  aspect: Aspect = CELL_ASPECT): Frame {
+  const THICK = 0.62;
+  const PARTS = 6;
+  // The same beat on a wide window: more of them, not fatter ones.
+  const shown = 2.4 * (cols * aspect) / rows;
+  // The middle of a row, so the flat stretches are one clean line.
+  const rest = Math.floor(rows * 0.55) + 0.5;
+  const at = (x: number) => rest - pulse(a - (cols - x) / cols * shown) * rows * 0.36;
 
+  const grid: string[][] = Array.from({ length: rows }, () => new Array<string>(cols).fill(' '));
   for (let col = 0; col < cols; col++) {
-    // Right to left: the newest sample is at the right edge.
-    const t = (a + (cols - col) / cols * 3.2) % BEAT;
-
-    const y =
-      bump(t, 0.30, 0.055, 0.16) +      // P
-      bump(t, 0.62, 0.012, -0.22) +     // Q
-      bump(t, 0.68, 0.016, 1.00) +      // R, the spike
-      bump(t, 0.76, 0.018, -0.34) +     // S
-      bump(t, 1.10, 0.10, 0.30);        // T
-
-    const row = Math.round(rows / 2 - y * rows * 0.34);
-    // Brighter at the leading edge, fading to the left, so the trace reads as
-    // something being drawn rather than as a static graph.
-    const age = col / cols;
-    const lum = 0.25 + 0.72 * age;
-    canvas.plot(col, row, 1, Math.min(0.999, lum));
-
-    // Join to the previous sample, or a fast edge becomes a dotted column.
-    if (col > 0) {
-      const prevT = (a + (cols - col + 1) / cols * 3.2) % BEAT;
-      const prevY =
-        bump(prevT, 0.30, 0.055, 0.16) +
-        bump(prevT, 0.62, 0.012, -0.22) +
-        bump(prevT, 0.68, 0.016, 1.00) +
-        bump(prevT, 0.76, 0.018, -0.34) +
-        bump(prevT, 1.10, 0.10, 0.30);
-      const prevRow = Math.round(rows / 2 - prevY * rows * 0.34);
-      const step = prevRow < row ? 1 : -1;
-      for (let r = prevRow; r !== row; r += step) canvas.plot(col, r, 1, lum * 0.8);
+    let top = Infinity, bottom = -Infinity;
+    for (let part = 0; part <= PARTS; part++) {
+      const y = at(col + part / PARTS);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+    top -= THICK;
+    bottom += THICK;
+    const fresh = 0.38 + 0.62 * ((col + 1) / cols);
+    for (let row = Math.max(0, Math.floor(top)); row < Math.min(rows, bottom); row++) {
+      const covered = Math.min(bottom, row + 1) - Math.max(top, row);
+      if (covered > 0.22) grid[row][col] = glyph(Math.min(0.999, covered * fresh));
     }
   }
-  return canvas.toFrame();
+  return { cols, rows, text: grid.map(line => line.join('')).join('\n') };
 }
 
 export type ShapeId = 'torus' | 'globe' | 'cube' | 'heartbeat';
@@ -452,25 +324,17 @@ export const SHAPES: Record<
 };
 
 /**
- * How fast each shape turns, in radians per second on each axis.
+ * How fast each one moves, per second on each axis.
  *
- * Different per shape because they read at different speeds: a torus shows its
- * whole surface in a quarter turn and looks frantic at the rate that suits a
- * cube, which has to come almost all the way round before anything new appears.
+ * About ten seconds a turn is where the eye takes it as turning and can still
+ * ignore it while reading. A third of that looked like a still picture with a
+ * twitch.
  */
 export const SPIN: Record<ShapeId, { a: number; b: number }> = {
-  /*
-   * These were a third of their current speed, and the effect was not
-   * "restful" but "broken": a yaw of 0.28 rad/s is one revolution every 22
-   * seconds, which at 30fps is two thirds of a degree between frames. Nothing
-   * about that reads as a turning solid -- it reads as a still picture that
-   * occasionally twitches. Around ten seconds a revolution is the point where
-   * the eye accepts it as rotation and still ignores it while reading.
-   */
   torus: { a: 0.95, b: 0.62 },
-  globe: { a: 0.05, b: 0.55 },
+  // `a` only rocks it, once in about two minutes.
+  globe: { a: 0.05, b: 0.42 },
   cube:  { a: 0.34, b: 0.66 },
-  // Not a rotation. `a` is how far the trace has scrolled, and `b` is unused --
-  // a heartbeat that also tumbled would be a novelty rather than a wallpaper.
+  // Time, not a turn.
   heartbeat: { a: 1.0, b: 0 },
 };

@@ -141,16 +141,16 @@ describe('the torus', () => {
     expect(Math.max(...angles.map(a => biggestGap(a, a * 0.6)))).toBeGreaterThan(6);
   });
 
-  it('hides its far side behind its near one', () => {
-    /*
-     * The depth buffer, which is the part that is wrong in a way that still
-     * looks like something. Without it the surface is drawn in parameter
-     * order, so the back of the tube overwrites the front and the brightest
-     * characters land where the dimmest should be.
-     *
-     * Lit from the front, the near surface carries the top of the ramp. If the
-     * far side were winning, the heaviest characters would be missing.
-     */
+  it('is whole, with a dark side instead of a missing one', () => {
+    // Whatever faced away from the light used to be skipped, and the donut
+    // looked bitten. Flat on, a ring is the same above and below the middle.
+    const lines = torusFrame(100, 40, Math.PI / 2, 0).text.split('\n');
+    const [top, bottom] = [ink(lines.slice(0, 20).join('')), ink(lines.slice(20).join(''))];
+    expect(Math.min(top, bottom) / Math.max(top, bottom)).toBeGreaterThan(0.95);
+  });
+
+  it('puts the light on the side that faces you', () => {
+    // Were the far side showing, the heaviest characters would be missing.
     const text = torusFrame(80, 30, 1, 0.5).text;
     const heaviest = RAMP.slice(-3);
     expect([...text].some(c => heaviest.includes(c))).toBe(true);
@@ -209,6 +209,27 @@ describe('the Earth', () => {
     expect(light, 'no dark sea').toBeGreaterThan(20);
   });
 
+  it('has east on the right', () => {
+    // Over the empty Pacific, with North America coming up in the east. Two
+    // versions of this shipped as a mirror image and nobody noticed.
+    const lines = globeFrame(100, 40, 0, (18 + 145) * Math.PI / 180).text.split('\n');
+    const land = (from: number, to: number) =>
+      [...lines.map(l => l.slice(from, to)).join('')].filter(c => RAMP.indexOf(c) >= 7).length;
+    expect(land(50, 100)).toBeGreaterThan(20);
+    expect(land(50, 100)).toBeGreaterThan(land(0, 50) * 3);
+  });
+
+  it('rocks but never rolls over', () => {
+    // An hour in, the north pole is still at the top: the Arctic coast is
+    // heavier than the Southern Ocean.
+    for (const a of [0, 30, 95, 180]) {
+      const lines = globeFrame(100, 40, a, 0).text.split('\n').filter(l => l.trim());
+      const land = (part: string[]) => [...part.join('')].filter(c => RAMP.indexOf(c) >= 7).length;
+      const third = Math.floor(lines.length / 3);
+      expect(land(lines.slice(0, third)), `a = ${a}`).toBeGreaterThan(land(lines.slice(-third)));
+    }
+  });
+
   it('shows different land as it turns', () => {
     // The point of putting continents on it.
     expect(SHAPES.globe(100, 34, 0.15, 0).text)
@@ -226,11 +247,12 @@ describe('the Earth', () => {
 });
 
 describe('the cube', () => {
-  it('draws twelve edges as straight runs, not a solid', () => {
+  it('is twelve beams you can see between, not a solid', () => {
     const f = cubeFrame(80, 30, 0.5, 0.7);
     const rows = f.text.split('\n').filter(l => l.trim());
     const bounds = rows.length * Math.max(...rows.map(l => l.trimEnd().length - l.search(/\S/)));
-    expect(ink(f.text) / bounds).toBeLessThan(0.45);
+    // A solid cube at this angle covers about three quarters of its own box.
+    expect(ink(f.text) / bounds).toBeLessThan(0.5);
   });
 
   it('shows its corners', () => {
@@ -274,6 +296,26 @@ describe('the heartbeat', () => {
       if (lines[r].trim()) rowsUsed.push(r);
     }
     expect(Math.max(...rowsUsed) - Math.min(...rowsUsed)).toBeGreaterThan(6);
+  });
+
+  describe('runs forwards', () => {
+    const spike = (a: number) => {
+      const lines = SHAPES.heartbeat(100, 40, a, 0).text.split('\n');
+      const top = lines.findIndex(l => l.trim());
+      return { lines, col: lines[top].search(/\S/) };
+    };
+
+    it('slides to the left as time passes', () => {
+      expect(spike(1.5).col).toBeLessThan(spike(1.4).col);
+    });
+
+    it('has the round wave after the spike, not before it', () => {
+      const { lines, col } = spike(1.4);
+      // Well above the line, a little way off the spike on either side.
+      const above = lines.slice(0, 20).map(l => l.padEnd(100));
+      const bump = (from: number, to: number) => ink(above.map(l => l.slice(from, to)).join(''));
+      expect(bump(col + 8, col + 26)).toBeGreaterThan(bump(col - 26, col - 8));
+    });
   });
 
   it('ignores the second angle', () => {

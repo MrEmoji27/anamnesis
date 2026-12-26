@@ -67,22 +67,21 @@ type Props = {
  * real shape functions at swatch size, so a preview cannot drift from what
  * picking it actually draws.
  *
- * Coarse on purpose. A 96x54 swatch is nine or ten character rows however it
- * is sliced, which is far too few to read a glyph -- what carries at this size
- * is the tonal mass of the ramp, so the grid is chosen to make the silhouette
- * as large as it can be rather than to resolve detail.
+ * Nobody can read a glyph at this size, so there is no point in making them big
+ * enough to try. What carries is the light and dark, and more, smaller
+ * characters carry more of it.
  */
-const PREVIEW_COLS = 34;
-const PREVIEW_ROWS = 12;
-/** 4.5px glyphs on a 4.5px line, so a cell is about 0.6 as wide as it is tall. */
-const PREVIEW_ASPECT = 0.6;
+const PREVIEW_COLS = 78;
+const PREVIEW_ROWS = 24;
+/** Glyphs as tall as their line, see .bg-chip__ascii. Measured. */
+const PREVIEW_ASPECT = 0.55;
 
 /** An angle that shows each shape at its most recognisable, not its resting pose. */
 const PREVIEW_POSE: Record<ShapeId, [number, number]> = {
-  torus: [0.62, 0.90],
-  globe: [0.12, 0.55],
-  cube: [0.50, 0.62],
-  heartbeat: [0.55, 0],
+  torus: [1.50, 0.90],
+  globe: [0.30, 1.30],
+  cube: [0.45, 0.55],
+  heartbeat: [1.70, 0],
 };
 
 /** Cached: the picker re-renders on every settings change and these never vary. */
@@ -541,6 +540,7 @@ export function BackgroundPicker({ settings, onChange, embedded, peek }: Props) 
               min="0"
               max="100"
               step="1"
+              aria-label="Dim"
               value={settings.bgDim ?? 0}
               onChange={e => onChange({ bgDim: parseInt(e.target.value, 10) })}
             />
@@ -556,6 +556,7 @@ export function BackgroundPicker({ settings, onChange, embedded, peek }: Props) 
               className="settings-range" {...peek}
               min="0"
               max={MAX_BG_BLUR}
+              aria-label="Blur"
               step="1"
               value={settings.bgBlur ?? 0}
               onChange={e => onChange({ bgBlur: parseInt(e.target.value, 10) })}
