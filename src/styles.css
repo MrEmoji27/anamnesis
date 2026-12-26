@@ -11,6 +11,12 @@ img, video, canvas { max-width: 100%; height: auto; }
 
 /* ══ CLASSIC THEMES ═══════════════════════════════════════ */
 
+/* What a dialog dims the room with, and what a shadow is made of. Ink did both
+   jobs until the dark themes, where ink is the light colour: dialogs opened on
+   a pale haze and threw a glow. This keeps a little of the hue and is dark in
+   every theme. */
+:root { --shade: color-mix(in srgb, var(--ink) 14%, #000); }
+
 :root,
 [data-theme="parchment"] {
   color-scheme: light;
@@ -167,7 +173,7 @@ img, video, canvas { max-width: 100%; height: auto; }
   --waveform-bg:    #010401;
   --danger-bg:      rgba(232, 64, 32, 0.12);
   --danger-text:    #e06040;
-  --record-icon:    #00e838;
+  --record-icon:    var(--paper);
 }
 
 /* ══ DARK THEMES (from ytmsccli) ══════════════════════════ */
@@ -199,7 +205,7 @@ img, video, canvas { max-width: 100%; height: auto; }
   --waveform-bg:    #0d0e1c;
   --danger-bg:      rgba(247, 118, 142, 0.12);
   --danger-text:    #f7a8b4;
-  --record-icon:    #ffffff;
+  --record-icon:    var(--paper);
 }
 
 [data-theme="catppuccin"] {
@@ -230,7 +236,7 @@ img, video, canvas { max-width: 100%; height: auto; }
   --waveform-bg:    #12121e;
   --danger-bg:      rgba(243, 139, 168, 0.12);
   --danger-text:    #f4a8bb;
-  --record-icon:    #ffffff;
+  --record-icon:    var(--paper);
 }
 
 [data-theme="dracula"] {
@@ -352,7 +358,7 @@ img, video, canvas { max-width: 100%; height: auto; }
   --waveform-bg:    #100e1a;
   --danger-bg:      rgba(235, 111, 146, 0.12);
   --danger-text:    #eb9fb4;
-  --record-icon:    #ffffff;
+  --record-icon:    var(--paper);
 }
 
 [data-theme="kanagawa"] {
@@ -414,7 +420,7 @@ img, video, canvas { max-width: 100%; height: auto; }
   --waveform-bg:    #1a1e20;
   --danger-bg:      rgba(230, 126, 128, 0.12);
   --danger-text:    #e09090;
-  --record-icon:    #ffffff;
+  --record-icon:    var(--paper);
 }
 
 [data-theme="ayu-mirage"] {
@@ -505,7 +511,7 @@ img, video, canvas { max-width: 100%; height: auto; }
   --waveform-bg:    #0e1812;
   --danger-bg:      rgba(232, 80, 64, 0.12);
   --danger-text:    #e09090;
-  --record-icon:    #b0e8c8;
+  --record-icon:    var(--paper);
 }
 
 [data-theme="ocean"] {
@@ -566,7 +572,7 @@ img, video, canvas { max-width: 100%; height: auto; }
   --waveform-bg:    #0e0c06;
   --danger-bg:      rgba(232, 64, 32, 0.12);
   --danger-text:    #e07050;
-  --record-icon:    #d4a96a;
+  --record-icon:    var(--paper);
 }
 
 [data-theme="ristretto"] {
@@ -596,7 +602,7 @@ img, video, canvas { max-width: 100%; height: auto; }
   --waveform-bg:    #0e0806;
   --danger-bg:      rgba(232, 64, 32, 0.12);
   --danger-text:    #e08870;
-  --record-icon:    #e8c0a8;
+  --record-icon:    var(--paper);
 }
 
 [data-theme="amber"] {
@@ -686,7 +692,7 @@ img, video, canvas { max-width: 100%; height: auto; }
   --waveform-bg:    #000000;
   --danger-bg:      rgba(232, 64, 32, 0.12);
   --danger-text:    #e06040;
-  --record-icon:    #00ff41;
+  --record-icon:    var(--paper);
 }
 
 [data-theme="vantablack"] {
@@ -717,7 +723,7 @@ img, video, canvas { max-width: 100%; height: auto; }
   --waveform-bg:    #000000;
   --danger-bg:      rgba(224, 80, 80, 0.12);
   --danger-text:    #e08080;
-  --record-icon:    #606060;
+  --record-icon:    var(--paper);
 }
 
 [data-theme="matte-black"] {
@@ -747,7 +753,7 @@ img, video, canvas { max-width: 100%; height: auto; }
   --waveform-bg:    #080808;
   --danger-bg:      rgba(224, 80, 80, 0.12);
   --danger-text:    #e08080;
-  --record-icon:    #d0d0d0;
+  --record-icon:    var(--paper);
 }
 
 [data-theme="mono"] {
@@ -2965,7 +2971,7 @@ textarea { resize: none; }
   overflow-y: auto;
   background: var(--paper-lift);
   border: 1px solid var(--border-strong);
-  box-shadow: 0 -6px 20px color-mix(in srgb, var(--ink) 18%, transparent);
+  box-shadow: 0 -6px 20px color-mix(in srgb, var(--shade) 18%, transparent);
   z-index: 50;
 }
 .tag-suggestion-item {
@@ -3043,10 +3049,17 @@ textarea { resize: none; }
   flex-shrink: 0;
   position: relative;
 }
+/* Not the paper the other buttons turn to: the icon is light, and vanished. */
+.record-button:hover {
+  background: color-mix(in srgb, var(--danger) 84%, var(--shade));
+  border-color: var(--danger);
+}
 .record-button[data-recording="true"] {
   background: var(--ink);
+  color: var(--paper);
   border-color: var(--ink);
 }
+.record-button[data-recording="true"]:hover { background: color-mix(in srgb, var(--ink) 84%, var(--paper)); }
 .record-button[data-recording="true"]::after {
   content: "";
   position: absolute;
@@ -3294,7 +3307,7 @@ textarea { resize: none; }
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: color-mix(in srgb, var(--ink) 40%, transparent);
+  background: color-mix(in srgb, var(--shade) 40%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3363,7 +3376,7 @@ textarea { resize: none; }
   flex-direction: column;
   background: var(--paper-lift);
   border: 1px solid var(--border-strong);
-  box-shadow: 0 24px 64px color-mix(in srgb, var(--ink) 28%, transparent);
+  box-shadow: 0 24px 64px color-mix(in srgb, var(--shade) 28%, transparent);
   overflow: hidden;
 }
 
@@ -3769,7 +3782,7 @@ video.bg-chip__swatch { object-fit: cover; }
   top: 3px;
   left: 3px;
   transition: transform 200ms ease;
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 25%, transparent);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--shade) 25%, transparent);
 }
 .settings-toggle[data-active="true"] { background: var(--accent); }
 .settings-toggle[data-active="true"]::after { transform: translateX(18px); }
@@ -5202,7 +5215,7 @@ video.bg-chip__swatch { object-fit: cover; }
   padding: 3px;
   border-radius: 6px;
   background: color-mix(in srgb, var(--paper-bright, var(--paper)) 92%, transparent);
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--ink) 18%, transparent);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--shade) 18%, transparent);
   opacity: 0; pointer-events: none; transform: translateY(-3px);
   transition: opacity 140ms ease, transform 140ms ease;
 }
@@ -5231,7 +5244,7 @@ video.bg-chip__swatch { object-fit: cover; }
   display: block; position: absolute; left: 26px; right: 26px; bottom: 6px; z-index: 2;
   width: auto; margin: 0; padding: 3px 8px; border-radius: 6px;
   background: color-mix(in srgb, var(--paper-bright, var(--paper)) 92%, transparent);
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--ink) 18%, transparent);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--shade) 18%, transparent);
 }
 .tt-media:focus-within .tt-media__caption-input, .tt-media.ProseMirror-selectednode .tt-media__caption-input { display: block; }
 @media (prefers-reduced-motion: reduce) {
@@ -6827,7 +6840,7 @@ video.bg-chip__swatch { object-fit: cover; }
   z-index: 5; font-size: 12.5px; font-weight: 600; white-space: nowrap;
   color: var(--paper); padding: 9px 16px; border-radius: 10px;
   background: color-mix(in srgb, var(--ink) 88%, transparent);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 30%, transparent);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--shade) 30%, transparent);
   animation: popIn 160ms ease;
 }
 
@@ -7295,7 +7308,7 @@ video.bg-chip__swatch { object-fit: cover; }
 .video-recorder.is-moving .video-recorder__actions,
 .video-recorder.is-moving .explainer,
 .video-recorder.is-moving .explainer__body { display: none; }
-.video-recorder.is-moving { box-shadow: 0 32px 80px color-mix(in srgb, var(--ink) 36%, transparent); }
+.video-recorder.is-moving { box-shadow: 0 32px 80px color-mix(in srgb, var(--shade) 36%, transparent); }
 
 .video-recorder { width: min(640px, calc(100vw - 32px)); }
 /* Scrolls, like every other modal body.
@@ -8104,7 +8117,7 @@ input[type="range"]::-webkit-slider-thumb {
   border: 2px solid var(--accent);
   border-radius: 50%;
   background: var(--paper-bright);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 25%, transparent);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--shade) 25%, transparent);
   transition: transform 120ms ease, box-shadow 120ms ease;
 }
 input[type="range"]::-moz-range-thumb {
@@ -8117,7 +8130,7 @@ input[type="range"]::-moz-range-thumb {
 
 input[type="range"]:hover::-webkit-slider-thumb {
   transform: scale(1.12);
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--ink) 30%, transparent);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--shade) 30%, transparent);
 }
 /* Pressed: shrink slightly, the way a real button gives under a finger. */
 input[type="range"]:active::-webkit-slider-thumb {
@@ -8331,7 +8344,7 @@ html[data-glassy] .settings-modal {
 }
 
 html[data-glassy] .settings-overlay {
-  background: color-mix(in srgb, var(--ink) 62%, transparent);
+  background: color-mix(in srgb, var(--shade) 62%, transparent);
   backdrop-filter: blur(6px);
 }
 
@@ -9999,7 +10012,7 @@ name-mention.is-orphan::before { content: none; }
 .mentioned-on__more { margin-top: 4px; padding: 4px 8px; border: 0; background: none; color: var(--accent-ink); font-size: 12.5px; cursor: pointer; }
 
 /* ── v0.9.0 Day preview ── */
-.day-preview { z-index: 1000; max-width: 300px; padding: 10px 12px; border-radius: 8px; background: var(--paper-bright, var(--paper)); border: 1px solid var(--border); box-shadow: 0 12px 30px color-mix(in srgb, var(--ink) 18%, transparent); pointer-events: none; }
+.day-preview { z-index: 1000; max-width: 300px; padding: 10px 12px; border-radius: 8px; background: var(--paper-bright, var(--paper)); border: 1px solid var(--border); box-shadow: 0 12px 30px color-mix(in srgb, var(--shade) 18%, transparent); pointer-events: none; }
 .day-preview p { margin: 0; }
 .day-preview__date { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-muted); }
 .day-preview__title { margin-top: 4px !important; font-weight: 650; }

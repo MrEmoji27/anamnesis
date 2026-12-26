@@ -98,3 +98,38 @@ describe('what each model is asked', () => {
     expect(pipe.mock.calls[0][1]).not.toHaveProperty('task');
   });
 });
+
+describe('what it says while it loads', () => {
+  const statuses = async (cached: string[]) => {
+    vi.resetModules();
+    pipeline.mockReset();
+    // transformers.js calls this for a file off the disk exactly as for one off the network.
+    pipeline.mockImplementation(async (_task: string, _model: string, options: any) => {
+      options.progress_callback({ status: 'progress', progress: 64, file: 'onnx/encoder_model_quantized.onnx' });
+      return async () => ({ text: 'hi', chunks: [] });
+    });
+    vi.stubGlobal('caches', { open: async () => ({ keys: async () => cached.map(url => ({ url })) }) });
+    const postMessage = vi.fn();
+    let onMessage: ((event: MessageEvent) => Promise<void>) | undefined;
+    vi.stubGlobal('self', {
+      crossOriginIsolated: false,
+      location: { origin: 'http://localhost' },
+      addEventListener: (_type: string, listener: (event: MessageEvent) => Promise<void>) => { onMessage = listener; },
+      postMessage,
+    });
+    await import('./transcription.worker');
+    await onMessage?.({ data: { audio: new Float32Array([0.1]), language: 'english', modelName: 'Xenova/whisper-tiny', task: 'transcribe' } } as MessageEvent);
+    vi.unstubAllGlobals();
+    return postMessage.mock.calls.map(([m]) => m.status);
+  };
+  const files = ['encoder', 'decoder'].map(half => `https://huggingface.co/Xenova/whisper-tiny/resolve/main/onnx/${half}_model_quantized.onnx`);
+
+  it('does not claim to download a model that is already here', async () => {
+    expect(await statuses(files)).toEqual(['loading', 'analyzing', 'completed']);
+  });
+
+  it('counts a real download, or the rest of one that was cut off', async () => {
+    expect(await statuses([])).toContain('progress');
+    expect(await statuses(files.slice(0, 1))).toContain('progress');
+  });
+});

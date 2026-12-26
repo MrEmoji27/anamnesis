@@ -954,7 +954,7 @@ export function AudioPanel({
             animation: 'spin 1s linear infinite'
           }} />
           <strong style={{ fontSize: '13px' }}>
-            {transcribingStatus === 'loading' && 'Initializing local Whisper AI...'}
+            {transcribingStatus === 'loading' && 'Loading the transcription model...'}
             {transcribingStatus === 'progress' && `Downloading transcription model... ${Math.round(transcribingProgress)}%`}
             {transcribingStatus === 'analyzing' && 'Transcribing audio note locally...'}
           </strong>

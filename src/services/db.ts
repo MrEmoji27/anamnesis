@@ -640,6 +640,9 @@ export async function countAllEntries(): Promise<number> {
  */
 export async function diaryIdForEntry(entryId: string): Promise<string | null> {
   if (!entryId) return null;
+  // The browser build has no SQLite to ask, and seals nothing at rest. Asking
+  // anyway threw, and the voice note it was asked for was never saved.
+  if (!('__TAURI_INTERNALS__' in globalThis)) return null;
   const db = await getDb();
   const rows = await db.select<{ diary_id: string }[]>(
     'SELECT diary_id FROM entry WHERE id = ? LIMIT 1',

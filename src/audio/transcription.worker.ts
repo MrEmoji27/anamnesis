@@ -1,7 +1,7 @@
 import { pipeline, env, Tensor } from '@huggingface/transformers';
 import { resolveLocalInferenceThreads, type TtsResourceConfig } from '../services/ttsResources';
 import { loudness, splitAtQuiet } from '../services/speechText';
-import { transcriptionModel } from '../services/speechModels';
+import { isModelCached, transcriptionModel } from '../services/speechModels';
 import { pickLanguage, whisperOptions } from './whisperLanguage';
 
 // Disable checking for local files on disk; load models directly from HuggingFace CDN/cache.
@@ -59,6 +59,17 @@ function getTranscriber(modelName: string, onProgress: (data: ProgressData) => v
   return promise;
 }
 
+/** transformers.js counts progress for a file it reads from its cache as well.
+ *  Passed on, that says "Downloading" about a model that is already here. */
+async function isDownloaded(modelName: string): Promise<boolean> {
+  try {
+    const files = await (await caches.open('transformers-cache')).keys();
+    return isModelCached(modelName, files.map(file => file.url));
+  } catch {
+    return false;
+  }
+}
+
 const SAMPLE_RATE = 16_000;
 const SILENCE = 0.005;
 
@@ -105,8 +116,9 @@ self.addEventListener('message', async (event: MessageEvent) => {
   if (activeTask === 'warmup' || activeTask === 'download') {
     try {
       self.postMessage({ status: 'loading', modelName: activeModel, noteId, requestId });
+      const downloaded = await isDownloaded(activeModel);
       await getTranscriber(activeModel, (data: any) => {
-        if (data.status === 'progress') {
+        if (data.status === 'progress' && !downloaded) {
           self.postMessage({
             status: 'progress',
             progress: data.progress,
@@ -142,8 +154,9 @@ self.addEventListener('message', async (event: MessageEvent) => {
   try {
     self.postMessage({ status: 'loading', modelName: activeModel, noteId, requestId });
 
+    const downloaded = await isDownloaded(activeModel);
     const pipe = await getTranscriber(activeModel, (data: any) => {
-      if (data.status === 'progress') {
+      if (data.status === 'progress' && !downloaded) {
         self.postMessage({
           status: 'progress',
           progress: data.progress,
