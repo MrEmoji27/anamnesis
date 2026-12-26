@@ -19,8 +19,8 @@ Only the newest version gets fixes.
 
 - Reading a diary that has a password, without the password.
 - Words, sound or pictures from a sealed diary landing on disk in the clear.
-- The app calling any host but Hugging Face, or calling Hugging Face when nobody
-  asked for a model.
+- The app calling any host but Hugging Face and GitHub. Calling Hugging Face when
+  nobody asked for a model, or GitHub when nobody pressed Check for updates.
 - A file, a paste or an imported backup that runs code.
 - Getting out of the app's own folders on disk.
 

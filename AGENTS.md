@@ -14,7 +14,7 @@ When you learn where something lives, add one line to the map.
 ## 2. Rules
 
 Product
-- Local first. Nothing leaves the machine except model downloads from Hugging Face (see the CSP in `src-tauri/tauri.conf.json`).
+- Local first. The app goes online for two things: model downloads from Hugging Face, and the update check, which asks GitHub only when its button is pressed (see the CSP in `src-tauri/tauri.conf.json`).
 - Only today's page is editable, unless the setting `allowEditPastEntries` is on. The store enforces it (`upsertEntry` in `src/hooks/useChronicleStore.ts`), not just the UI.
 - Never change `identifier` (`com.mydd.diary`) in `src-tauri/tauri.conf.json`. It is the key to every user's data folder.
 - Do not claim more privacy than the code gives. `DataStoragePanel.tsx` and `README.md` say what stays readable. Keep them true.
@@ -284,7 +284,7 @@ A test named `x.test.ts` lives beside `x.ts` and is not listed. Tests with no tw
 - `scrim.ts`: readability scrim strength. `scrollFade.ts`: edge fades. `rangeFill.ts`: slider fill.
 - `fontIdentity.ts`, `systemFonts.ts`: font ids and the system font list. `diaryIcon.ts`: diary badge.
 - `windowMode.ts`: fullscreen, hide, close request. `closeBehaviour.ts`: what the close button does.
-- `changelog.ts`: `CHANGELOG`, shown in Settings, About. `projectLinks.ts`: repo and support links, `openOutside`.
+- `changelog.ts`: `CHANGELOG`, shown in Settings, About. `projectLinks.ts`: repo and support links, `openOutside`. `updateCheck.ts`: is there a newer release, `isNewer`, `checkForUpdate`.
 
 ### src/services/ speech
 
@@ -337,7 +337,7 @@ Modals and panels
 - `PlannerModal.tsx`: tasks and goals. `NotificationCenter.tsx`: Reminders. `ReminderToasts.tsx`: in-app toasts.
 - `ExpensesModal.tsx` (about 870 lines): `ExpensesModal`, then `ReportsView` and `StatCard`.
 - `RecordVideoModal.tsx`, `recorderGeometry.ts`: the floating video recorder and where it may sit.
-- `LottieCue.tsx`: small animation wrapper.
+- `LottieCue.tsx`: small animation wrapper. `UpdateCheck.tsx`: the Check for updates button in Settings, About.
 
 ### src/reader/
 
@@ -355,6 +355,7 @@ Modals and panels
 - `encryption-claim.spec.ts`: Settings, Security says encrypted only when the diary has a password.
 - `voice-notes.spec.ts`: records from Chromium's fake microphone. The note is saved, and the record button's icon can be seen at rest, under the pointer and while recording.
 - `shippedPolicy.ts`: `useShippedPolicy(page)` serves the page under the desktop app's own CSP. Use it for anything that stores, loads or connects.
+- `update-check.spec.ts`: the update button, under the shipped policy. It asks only when pressed.
 - `smoke.spec.ts`: write, reload, toolbar, settings. `editor.spec.ts`: find and replace, tables.
 - `regression.spec.ts`: one test per past bug. `video-storage.spec.ts`: desktop-only panels stay hidden.
 - `composition-media.spec.ts`, `day-links.spec.ts`, `names.spec.ts`: 0.9.0 features. `blank-days.spec.ts`: an untouched day is not an entry.

@@ -35,6 +35,7 @@ describe('fetch', () => {
   // under that policy, so the source is checked instead.
   const ALLOWED = [
     'services/apiProviders/responseHandling.ts', // the one door to the cloud providers
+    'services/updateCheck.ts', // asks GitHub for the newest version
   ];
   const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(f =>
     f.isDirectory() ? files(join(dir, f.name)) : [join(dir, f.name)]);

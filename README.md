@@ -76,8 +76,11 @@ trapped in here.
 Do not trust adjectives. Here is what the code does.
 
 - The app goes online to download speech models from Hugging Face, once, when
-  you ask for them. No other host. `npm run test:speech` makes it talk and
-  listen for real, and fails if anything calls anywhere else.
+  you ask for them. `npm run test:speech` makes it talk and listen for real,
+  and fails if anything calls anywhere else.
+- Settings, About has a button, Check for updates. Press it and the app asks
+  GitHub for the newest version number. It never asks on its own, and it
+  installs nothing.
 - Transcription uses Whisper, on your machine, unless you switch it to the
   system engine. The system engine and the system voices are not mine. They
   belong to your OS or its browser engine, and those may send sound or text to

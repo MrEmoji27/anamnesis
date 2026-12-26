@@ -10123,3 +10123,16 @@ day-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; 
   box-shadow: 0 2px 0 0 var(--accent);
 }
 .reader:focus { outline: none; }
+
+/* ══ v0.9.3 Update check ═════════════════════════════════════════════════════
+   Settings, About. The answer keeps its line, so nothing jumps when it comes. ── */
+
+.update-check { margin: 14px 0 0; }
+.update-check__answer {
+  min-height: 1.5em;
+  margin: 8px 0;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.update-check .settings-about-note { margin-top: 8px; }

@@ -68,6 +68,7 @@ import {
 import { ActivityHeatmap } from './ActivityHeatmap';
 import { InsightsPanel } from './InsightsModal';
 import { TagManager } from './TagManager';
+import { UpdateCheck } from './UpdateCheck';
 import { StorageHealth } from './StorageHealth';
 import { VideoStoragePanel } from './VideoStoragePanel';
 import { VideoEncryptionPanel } from './VideoEncryptionPanel';
@@ -3519,6 +3520,7 @@ export function SettingsModal({ open, settings, activeTheme, onClose, onChange, 
                   ))}
                 </div>
               )}
+              <UpdateCheck />
               <div className="settings-about-links">
                 <button type="button" className="settings-about-link" onClick={() => void openOutside(REPO_URL)}>Source code</button>
                 <button type="button" className="settings-about-link" onClick={() => void openOutside(`${REPO_URL}/issues/new/choose`)}>Report a problem</button>
